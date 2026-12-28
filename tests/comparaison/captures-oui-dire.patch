@@ -1,0 +1,65 @@
+diff --git a/tests/captures/captures.spec.ts b/tests/captures/captures.spec.ts
+index 8776f9e..4da1918 100644
+--- a/tests/captures/captures.spec.ts
++++ b/tests/captures/captures.spec.ts
+@@ -1,6 +1,7 @@
+ // Ticket #14 : une capture réelle de chaque écran de l'app, en largeur téléphone, avant toute correction.
+ // Les captures vont dans docs/preuves/ticket-14-avant-<écran>.png ; un écran qui déborde du viewport a aussi
+ // une capture pleine page (suffixe -page). Ce fichier ne vérifie rien de l'app : il la met dans chaque état.
++import { mkdirSync, writeFileSync } from "node:fs";
+ import { fileURLToPath } from "node:url";
+ import { expect, test } from "@playwright/test";
+ import type { Page } from "@playwright/test";
+@@ -10,7 +11,10 @@ import {
+ } from "../support/app.ts";
+ 
+ const ORIGIN = "http://127.0.0.1:8891/oui-dire/";
+-const OUT = fileURLToPath(new URL("../../docs/preuves/", import.meta.url));
++// CAPTURES_SORTIE : un autre dossier que docs/preuves/, où le texte de chaque écran est écrit à côté de sa capture
++const ELSEWHERE = process.env.CAPTURES_SORTIE;
++const OUT = ELSEWHERE ? `${ELSEWHERE}/` : fileURLToPath(new URL("../../docs/preuves/", import.meta.url));
++if (ELSEWHERE) mkdirSync(ELSEWHERE, { recursive: true });
+ 
+ // le service worker est bloqué : l'interception réseau de Playwright reste fiable dans WebKit
+ test.use({ serviceWorkers: "block" });
+@@ -25,6 +29,7 @@ const at = (hours: number, minutes: number) => new Date(2026, 11, 9, hours, minu
+ async function shot(page: Page, name: string, settle = 500): Promise<void> {
+   await page.waitForTimeout(settle);
+   await page.screenshot({ path: `${OUT}ticket-14-${ETAT}-${name}.png` });
++  if (ELSEWHERE) writeFileSync(`${OUT}ticket-14-${ETAT}-${name}.txt`, await page.locator("body").innerText());
+   const size = await page.evaluate(() => ({
+     scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight,
+     scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth,
+@@ -308,6 +313,19 @@ test("enregistrement long : dernières lignes visibles", async ({ page }) => {
+   await expect(page.locator("#view-session")).toBeVisible({ timeout: 120_000 });
+ });
+ 
++test("enregistrement : aucun son depuis 5 secondes", async ({ page }) => {
++  await page.goto(ORIGIN);
++  await expectReady(page);
++  await useFakeMic(page, "fr-une-voix.wav");
++  await startRecording(page);
++  await expect.poll(async () => (await page.locator("#final-text").innerText()).length, { timeout: 60_000 }).toBeGreaterThan(40);
++  // un état que la vitesse du moteur ne déplace pas : le texte est écrit, et le micro se tait depuis 5 s
++  await expect(page.locator("#signal-warning")).toBeVisible({ timeout: 60_000 });
++  await shot(page, "enregistrement-aucun-son");
++  await confirmStop(page);
++  await expect(page.locator("#view-session")).toBeVisible({ timeout: 120_000 });
++});
++
+ test("locuteurs masqués : réafficher sans l'audio", async ({ page }) => {
+   const hidden = session("masques", at(15, 2), [piece("a", at(15, 2), at(15, 21), {
+     slices: 0, audioDeleted: true,
+@@ -325,3 +343,12 @@ test("locuteurs masqués : réafficher sans l'audio", async ({ page }) => {
+   await expect(page.getByRole("button", { name: "Afficher les locuteurs", exact: true })).toBeVisible();
+   await shot(page, "locuteurs-masques");
+ });
++
++test("diagnostic : avant puis après une mesure", async ({ page }) => {
++  await page.goto(`${ORIGIN}diagnostic.html`);
++  await expect(page.getByRole("status")).toHaveText("Prêt pour la mesure", { timeout: 120_000 });
++  await shot(page, "diagnostic");
++  await page.getByRole("button", { name: "Lancer la mesure" }).click();
++  await expect(page.getByRole("status")).toHaveText("Mesure terminée", { timeout: 120_000 });
++  await shot(page, "diagnostic-mesure");
++});
