@@ -69,7 +69,7 @@ Cette commande enchaîne la vérification des types, les tests unitaires, le bui
 
 Pendant la suite, les tests lisent le modèle depuis le miroir local. Le micro est remplacé par des fichiers audio de référence français (`tests/fixtures/audio/`, licences dans `tests/fixtures/audio/LICENCES.md`), et le texte obtenu est comparé au texte de référence : le taux d'erreur sur les mots (WER) doit être de 15 % au plus.
 
-Chacune des treize autres langues a un extrait de parole réelle (`tests/fixtures/audio/langues/`, jeu FLEURS) : `tests/e2e/langues.spec.ts` vérifie le fichier de modèle réellement chargé, la langue que TinyASR a utilisée et le texte obtenu, par mot, ou par caractère pour le chinois et le japonais. Les autres tests propres à TinyASR sont `moteur.spec.ts` (fils, mémoire, changement de modèle), `direct.spec.ts` (texte provisoire, énoncés coupés à 20 s) et `rattrapage-long.spec.ts` (temps des mots, pauses, priorité au direct).
+Pour chacune des deux langues de l'app, `tests/e2e/langues.spec.ts` importe un extrait de parole réelle (pour l'anglais, `tests/fixtures/audio/langues/en.wav`, jeu FLEURS) et vérifie le fichier de modèle réellement chargé, la langue que TinyASR a utilisée et le texte obtenu, par mot. Les autres tests propres à TinyASR sont `moteur.spec.ts` (fils, mémoire, changement de modèle), `direct.spec.ts` (texte provisoire, énoncés coupés à 20 s) et `rattrapage-long.spec.ts` (temps des mots, pauses, priorité au direct).
 
 Le serveur de test (`scripts/serve.mjs`) sert l'app sur deux origines, pour exercer les deux modes du moteur :
 

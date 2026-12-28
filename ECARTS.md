@@ -98,7 +98,7 @@ Page et ressources :
 - `app/diagnostic.html` : la même politique, le nom dans le titre et dans le lien de retour.
 - `app/manifest.webmanifest` : `name` et `short_name`.
 - `app/sw.js` : le préfixe du cache de l'app (`oui-dire-tiny-app-`), et un commentaire (388 Mo). Le précache ne contient aucun fichier de modèle, comme dans Ouï-dire.
-- `app/assets/model.json` : le manifeste des douze fichiers de TinyASR (dépôt, révision épinglée, taille et sha256 de chacun), le fichier de détection de parole et, pour chaque langue de l'app, son fichier et le code que TinyASR lui donne. Le code de langue stocké dans les séances reste celui d'Ouï-dire (`zh`, jamais `zh-Hans`).
+- `app/assets/model.json` : le manifeste des fichiers de TinyASR que l'app télécharge, deux modèles et le fichier de détection de parole (dépôt, révision épinglée, taille et sha256 de chacun), et, pour chaque langue de l'app, son fichier et le code que TinyASR lui donne. Le code de langue stocké dans les séances reste celui d'Ouï-dire (`zh`, jamais `zh-Hans`).
 - `app/assets/tokenizer.json`, `app/assets/ctc_tokenizer.json`, `app/assets/mel_filters.bin`, supprimés : données du modèle Cohere.
 
 Preuve : la suite de tests d'Ouï-dire passe sur Ouï-dire Tiny, scénario par scénario (`docs/comparaison-moteurs.md`, section « Parité des tests »), et les écrans des deux apps sont comparés état par état (section « Écrans » ci-dessous).

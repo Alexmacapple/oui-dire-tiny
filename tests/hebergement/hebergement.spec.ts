@@ -1,6 +1,6 @@
 // L'hébergement des modèles, éprouvé depuis la copie locale de l'app avec les vrais fichiers distants : Hugging Face,
 // à la révision épinglée par app/assets/model.json. Hors de « npm test » : ces essais sortent du poste et téléchargent
-// environ 100 Mo par navigateur. Le téléchargement est fait par le code de l'app (js/engine/modelstore.js), dans sa
+// plusieurs fois les fichiers du modèle dans chaque navigateur, jusqu'à 68 Mo par essai. Le téléchargement est fait par le code de l'app (js/engine/modelstore.js), dans sa
 // page, donc sous sa politique de sécurité de contenu.
 //   npx playwright test -c tests/hebergement/playwright.config.ts
 import { createHash } from "node:crypto";
