@@ -104,7 +104,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   // Seules les réponses du site passent par ici. Le modèle (Hugging Face, ou le miroir local en développement)
-  // est lu par fetch() en mode CORS : le navigateur s'en charge, sans faire passer 388 Mo par le service worker.
+  // est lu par fetch() en mode CORS : le navigateur s'en charge, sans faire passer 68 Mo par le service worker.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/models/")) return;
   if (request.cache === "only-if-cached" && request.mode !== "same-origin") return;

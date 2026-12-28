@@ -77,7 +77,7 @@ const IMPORTED = session("importee", at(8, 10), [piece("c", at(8, 10), at(8, 40)
 async function holdModelDownload(page: Page): Promise<() => void> {
   let release = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/models/tinyasr/models/ja.tzf.gz", async (route) => {
+  await page.route("**/models/tinyasr/models/en-ru-uk.tzf.gz", async (route) => {
     await gate;
     await route.continue();
   });
@@ -104,7 +104,7 @@ test("premier lancement : explication avant tout téléchargement", async ({ pag
   await page.route("**/models/tinyasr/**", () => new Promise(() => {}));
   await page.goto(ORIGIN);
   await expect(page.locator("#view-first")).toBeVisible();
-  await expect(page.locator("#first-size")).toHaveText("388 Mo");
+  await expect(page.locator("#first-size")).toHaveText("68 Mo");
   await shot(page, "premier-lancement");
 });
 

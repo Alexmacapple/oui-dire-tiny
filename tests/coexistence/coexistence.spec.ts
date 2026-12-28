@@ -164,11 +164,13 @@ for (const [first, second] of BOTH_WAYS) {
     await one.getByLabel("Langue des prochaines séances").selectOption("en");
     await one.locator("#backup-enabled").check();
 
-    // Assert : la seconde garde ses réglages d'origine ; puis elle en change sans toucher à ceux de la première
+    // Assert : la seconde garde ses réglages d'origine ; puis elle en change, et la première revient au français, sans
+    // que l'une touche aux réglages de l'autre (le français et l'anglais sont les seules langues communes aux deux apps)
     await expectSettings(two, second, { language: "fr", backup: false });
-    await two.getByLabel("Langue des prochaines séances").selectOption("ja");
-    await expectSettings(one, first, { language: "en", backup: true });
-    await expectSettings(two, second, { language: "ja", backup: false });
+    await two.getByLabel("Langue des prochaines séances").selectOption("en");
+    await one.getByLabel("Langue des prochaines séances").selectOption("fr");
+    await expectSettings(one, first, { language: "fr", backup: true });
+    await expectSettings(two, second, { language: "en", backup: false });
   });
 
   test(`séances : une dictée faite dans ${first.name} n'apparaît pas dans ${second.name}, et sa suppression n'efface rien dans l'autre`, async ({ context }) => {

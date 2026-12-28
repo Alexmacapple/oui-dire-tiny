@@ -1,5 +1,5 @@
-// Les quatorze langues de l'app, chacune sur un extrait de parole réelle au texte connu (FLEURS, CC BY 4.0 : voir
-// tests/fixtures/audio/LICENCES.md). TinyASR a un fichier de modèle par groupe de langues : chaque test vérifie le
+// Les deux langues de l'app (français et anglais), chacune sur un extrait de parole réelle au texte connu (FLEURS,
+// CC BY 4.0 : voir tests/fixtures/audio/LICENCES.md). TinyASR a un fichier de modèle par groupe de langues : chaque test vérifie le
 // fichier réellement chargé, la langue dans laquelle TinyASR a reconnu, et le texte obtenu. Un moteur qui garderait
 // le modèle ou la langue d'avant échoue ici : l'état du moteur le dit, et le texte d'une autre langue est faux.
 import { readFileSync } from "node:fs";
@@ -98,58 +98,44 @@ test("témoin : un extrait allemand reconnu en français donne un texte sans rap
 });
 
 for (const [how, run] of [["import", importClip], ["dictée", dictateClip]] as const) {
-  test(`français, allemand, français en ${how} : la langue suit le choix, sans recharger le modèle ni retélécharger de fichier`, async ({ page, request }, testInfo) => {
+  test(`français, anglais, français en ${how} : la langue suit le choix, chacune par son modèle, sans retélécharger de fichier`, async ({ page, request }, testInfo) => {
     // Arrange
     await openReady(page, ISOLATED);
     const ready = (await serverJournal(request)).length;
 
-    // Act, Assert : les deux langues sont dans le même fichier de modèle
-    for (const code of ["fr", "de", "fr"]) {
+    // Act, Assert : les deux langues sont dans deux fichiers de modèle ; chaque changement charge celui de la langue
+    for (const code of ["fr", "en", "fr"]) {
       await chooseLanguage(page, code);
       await expectRecognized(page, code, await run(page, code), testInfo, how);
     }
-    expect((await engineState(page)).loads, "le modèle chargé à l'ouverture a servi aux trois").toBe(1);
-    expect(await modelFilesServed(request, ready)).toEqual([]);
-  });
-
-  test(`espagnol, italien, portugais en ${how} : un seul chargement pour les trois, sans retélécharger de fichier`, async ({ page, request }, testInfo) => {
-    // Arrange : l'app s'ouvre avec le modèle du français
-    await openReady(page, ISOLATED);
-    const ready = (await serverJournal(request)).length;
-
-    // Act, Assert : les trois langues sont dans le même fichier, chargé une fois à la place de celui du français
-    for (const code of ["es", "it", "pt"]) {
-      await chooseLanguage(page, code);
-      await expectRecognized(page, code, await run(page, code), testInfo, how);
-    }
-    expect((await engineState(page)).loads, "le moteur n'a pas été relancé : un chargement à l'ouverture, un pour ces trois langues").toBe(2);
+    expect((await engineState(page)).loads, "un chargement à l'ouverture, un pour l'anglais, un pour le retour au français").toBe(3);
     expect(await modelFilesServed(request, ready)).toEqual([]);
   });
 }
 
-test("français, japonais, français : rien n'est retéléchargé, y compris après un redémarrage hors connexion", async ({ page, context, request }, testInfo) => {
+test("français, anglais, français : rien n'est retéléchargé, y compris après un redémarrage hors connexion", async ({ page, context, request }, testInfo) => {
   // Arrange : un premier lancement avec réseau, servi sans en-têtes comme sur GitHub Pages
   await openReady(page, PLAIN);
   await expect(page.locator("#status")).toHaveText("Prête, hors connexion.");
   const ready = (await serverJournal(request)).length;
 
-  // Act, Assert : avec réseau, le japonais puis le français viennent du stockage de l'appareil
-  await chooseLanguage(page, "ja");
-  await expectRecognized(page, "ja", await importClip(page, "ja"), testInfo, "import");
+  // Act, Assert : avec réseau, l'anglais puis le français viennent du stockage de l'appareil
+  await chooseLanguage(page, "en");
+  await expectRecognized(page, "en", await importClip(page, "en"), testInfo, "import");
   await chooseLanguage(page, "fr");
   await expectRecognized(page, "fr", await importClip(page, "fr"), testInfo, "import");
   expect(await modelFilesServed(request, ready)).toEqual([]);
 
-  // Act : réseau coupé, l'app redémarre ; la langue choisie avant la coupure est le japonais
-  await chooseLanguage(page, "ja");
+  // Act : réseau coupé, l'app redémarre ; la langue choisie avant la coupure est l'anglais
+  await chooseLanguage(page, "en");
   await context.setOffline(true);
   expect(await page.evaluate(() => fetch("/__test/journal").then(() => "joint", () => "injoignable")), "le réseau doit être réellement coupé").toBe("injoignable");
   await page.reload();
   await expectReady(page);
 
-  // Assert : le modèle du japonais est chargé d'emblée, puis celui du français, sans réseau
-  expect((await engineState(page)).model, "à l'ouverture, le modèle de la langue choisie").toBe(MODEL.languages.ja.file);
-  await expectRecognized(page, "ja", await importClip(page, "ja"), testInfo, "import hors connexion");
+  // Assert : le modèle de l'anglais est chargé d'emblée, puis celui du français, sans réseau
+  expect((await engineState(page)).model, "à l'ouverture, le modèle de la langue choisie").toBe(MODEL.languages.en.file);
+  await expectRecognized(page, "en", await importClip(page, "en"), testInfo, "import hors connexion");
   await chooseLanguage(page, "fr");
   await expectRecognized(page, "fr", await importClip(page, "fr"), testInfo, "import hors connexion");
   expect((await engineState(page)).loads, "un chargement à l'ouverture, un pour le français").toBe(2);

@@ -1,20 +1,18 @@
 // Le rattrapage et l'import sur une transcription réelle de TinyASR : le texte découpé aux pauses de 2 s d'après les
-// temps des mots, le silence final couvert, la reprise au-delà de cinq minutes, les écritures sans espaces, et la
+// temps des mots, le silence final couvert, la reprise au-delà de cinq minutes, et la
 // priorité au direct pendant un rattrapage long, fermeture de l'app comprise.
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
   chooseImportFile, chooseLanguage, expectReady, fakeMicDone, ISOLATED, MAX_WER, openReady, putStoredAudio, putStoredSession, references, repeatedWav, sequenceWav,
   slowEngine, startRecording, stopRecording, storedSessions, useFakeMic,
 } from "../support/app.ts";
-import { cer, wer, words } from "../support/wer.ts";
+import { wer, words } from "../support/wer.ts";
 
 const ONE_VOICE = "fr-une-voix.wav";
 const TWO_VOICES = "fr-deux-voix.wav";
 const SHORT = "fr-courte.wav";
 const at = new Date(2026, 11, 10, 9, 0).getTime();
-const LANGUAGE_TEXTS = JSON.parse(readFileSync(new URL("../fixtures/audio/langues/references.json", import.meta.url), "utf8")) as Record<string, { text: string }>;
 /** Un mot de chacune des phrases de l'extrait à deux voix, tel que TinyASR l'écrit. */
 const MARKERS = ["espagnols", "noël", "jésus", "moldavie", "frottement"];
 
@@ -106,35 +104,6 @@ test("un fichier importé est découpé aux pauses de 2 s d'après les temps des
   const suspended = `${paragraphs[0]} ${paragraphs[1]}`;
   expect(wer(words(references[ONE_VOICE].text).slice(0, words(suspended).length).join(" "), suspended), suspended).toBeLessThanOrEqual(0.25);
 });
-
-for (const [language, clip] of [["zh", "langues/zh.wav"], ["ja", "langues/ja.wav"]] as const) {
-  test(`${language} : deux phrases séparées par 3 s de silence font deux paragraphes, sans espace dans une phrase`, async ({ page }, testInfo) => {
-    // Arrange : l'extrait deux fois ; son silence de fin, 1 s ajoutée et son silence de début font la pause
-    const file = sequenceWav([clip, clip], 1);
-    await openReady(page, ISOLATED);
-    await chooseLanguage(page, language);
-    await watchPasses(page);
-
-    // Act
-    await importAll(page, file);
-
-    // Assert : dans une écriture sans espaces, la phrase est un seul mot horodaté ; le découpage en tient compte
-    const engine = (await enginePasses(page)).flatMap((pass) => pass.segments).filter((segment) => segment.text.trim());
-    for (const segment of engine) {
-      expect(segment.text).not.toMatch(/\s/);
-      expect(segment.words!.length).toBe(1);
-    }
-    const { segments } = (await storedSessions(page))[0].pieces[0];
-    const paragraphs = await page.locator("#session-text p").allInnerTexts();
-    console.log(`[${testInfo.project.name}] ${language} : ${segments.map((segment) => `[${segment.start.toFixed(1)}-${segment.end.toFixed(1)}] ${segment.text}`).join(" | ")}`);
-    for (const segment of segments) expect(segment.text).not.toMatch(/\s/);
-    expect(paragraphs.length).toBe(2);
-    for (const paragraph of paragraphs) expect(cer(LANGUAGE_TEXTS[language].text, paragraph), paragraph).toBeLessThanOrEqual(MAX_WER);
-    const second = segments.findIndex((segment) => segment.start >= file.starts[1]);
-    expect(second).toBeGreaterThan(0);
-    expect(segments[second].start - segments[second - 1].end).toBeGreaterThanOrEqual(2);
-  });
-}
 
 test("le rattrapage couvre le silence final : tout l'audio est compté comme transcrit, en un seul passage du moteur", async ({ page }) => {
   // Arrange : 6,7 s de parole puis 15,8 s de silence

@@ -1,6 +1,6 @@
 // L'hébergement des modèles, éprouvé depuis la copie locale de l'app avec les vrais fichiers distants : Hugging Face,
 // à la révision épinglée par app/assets/model.json. Hors de « npm test » : ces essais sortent du poste et téléchargent
-// environ 500 Mo par navigateur. Le téléchargement est fait par le code de l'app (js/engine/modelstore.js), dans sa
+// environ 100 Mo par navigateur. Le téléchargement est fait par le code de l'app (js/engine/modelstore.js), dans sa
 // page, donc sous sa politique de sécurité de contenu.
 //   npx playwright test -c tests/hebergement/playwright.config.ts
 import { createHash } from "node:crypto";
@@ -13,7 +13,7 @@ import { wer } from "../support/wer.ts";
 type FileMeta = { sha256: string; size: number };
 const MODEL: { id: string; repo: string; revision: string; files: Record<string, FileMeta> } = JSON.parse(readFileSync(new URL("../../app/assets/model.json", import.meta.url), "utf8"));
 const REMOTE = `https://huggingface.co/${MODEL.repo}/resolve/${MODEL.revision}/`;
-const SMALL = "models/silero_vad.onnx.gz", LARGE = "models/ar.tzf.gz";
+const SMALL = "models/silero_vad.onnx.gz", LARGE = "models/en-ru-uk.tzf.gz";
 const AUDIO = "fr-courte.wav";
 
 /** Ce que le navigateur a vu d'une demande : l'en-tête Range envoyé, puis la réponse, ou l'échec. */
@@ -222,7 +222,7 @@ test("un fichier distant dont l'empreinte ou la taille diffère du manifeste est
   expect(wrongSize.stored).toEqual([]);
 });
 
-test("premier lancement depuis Hugging Face : les douze fichiers, deux à la fois au plus, puis l'app se relance et transcrit hors connexion", async ({ page, context, request }, testInfo) => {
+test("premier lancement depuis Hugging Face : les trois fichiers, deux à la fois au plus, puis l'app se relance et transcrit hors connexion", async ({ page, context, request }, testInfo) => {
   test.setTimeout(30 * 60_000);
   // Arrange : les fichiers de modèle demandés à Hugging Face sont suivis, de la demande à la fin du transfert
   const asked = new Set<string>(), flying = new Set<string>();
@@ -250,7 +250,7 @@ test("premier lancement depuis Hugging Face : les douze fichiers, deux à la foi
   await expect(page.locator("#status")).toHaveText(/^Prête/, { timeout: 25 * 60_000 });
   const seconds = (Date.now() - started) / 1000;
 
-  // Assert : douze fichiers distincts, jamais plus de deux à la fois, aucun pris au miroir local
+  // Assert : trois fichiers distincts, jamais plus de deux à la fois, aucun pris au miroir local
   const expected = Object.keys(MODEL.files).map((file) => new URL(`${REMOTE}${file}`).pathname).sort();
   console.log(`[${testInfo.project.name}] premier lancement depuis Hugging Face : ${asked.size} fichiers en ${seconds.toFixed(0)} s, ${most} à la fois au plus`);
   expect([...asked].sort()).toEqual(expected);

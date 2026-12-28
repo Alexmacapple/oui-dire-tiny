@@ -8,7 +8,7 @@ Object.defineProperty(globalThis, "localStorage", {
   value: { getItem: () => stored, setItem: (_key: string, value: string) => (stored = value) },
   configurable: true,
 });
-const { chooseLanguage, chosenLanguage, languageName } = await import("../../src/languages.ts");
+const { chooseLanguage, chosenLanguage, languageName, LANGUAGES } = await import("../../src/languages.ts");
 const { loadVoiceModel, modelStatus } = await import("../../src/transcription.ts");
 
 const realFetch = globalThis.fetch;
@@ -24,8 +24,17 @@ test("r1-z03-010 : une clé du prototype (constructor, toString) n'est pas une l
     assert.throws(() => chooseLanguage(key), /langue inconnue/);
     assert.equal(languageName(key), key);
   }
-  stored = "de";
-  assert.equal(chosenLanguage(), "de");
+  stored = "en";
+  assert.equal(chosenLanguage(), "en");
+});
+
+test("une langue choisie avant leur retrait (allemand, japonais) ramène au français ; seuls le français et l'anglais restent", () => {
+  for (const key of ["de", "ja"]) {
+    stored = key;
+    assert.equal(chosenLanguage(), "fr", `${key} stocké : on revient au français`);
+    assert.throws(() => chooseLanguage(key), /langue inconnue/);
+  }
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), ["en", "fr"]);
 });
 
 test("r1-z04-011 : model.json et voice-model.json en erreur HTTP donnent une erreur qui nomme le fichier", async () => {

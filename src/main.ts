@@ -1132,7 +1132,7 @@ async function boot(): Promise<void> {
     const message = reason.name === "IntegrityError"
       ? `Un fichier du modèle a été refusé : il ne correspond pas au manifeste (${reason.message}).`
       : reason.name === "QuotaExceededError"
-        ? "Le modèle n'a pas pu être enregistré : il n'y a plus assez de place sur ce téléphone. Libérez environ 500 Mo, puis réessayez."
+        ? "Le modèle n'a pas pu être enregistré : il n'y a plus assez de place sur ce téléphone. Libérez environ 100 Mo, puis réessayez."
         : firstLaunch
           ? `Le téléchargement du modèle s'est interrompu (${reason.message}). Vérifiez la connexion, puis réessayez : ce qui est déjà téléchargé est gardé.`
           : `Chargement impossible : ${reason.message}`;

@@ -1,23 +1,12 @@
-// Les langues que l'app transcrit, et celle que l'utilisateur a choisie. Ce sont les quatorze langues d'Ouï-dire
-// (celles du modèle Cohere Transcribe) ; app/assets/model.json dit quel modèle de TinyASR sert à chacune.
+// Les langues que l'app transcrit, et celle que l'utilisateur a choisie. Ouï-dire Tiny n'en garde que deux, le français
+// et l'anglais, pour ne télécharger que leurs deux modèles (68 Mo) ; app/assets/model.json dit quel modèle de TinyASR
+// sert à chacune. Une langue choisie avant ce changement et retirée depuis ramène au français.
 import { DEFAULT_LANGUAGE } from "./transcription.ts";
 
 /** Code de langue du modèle vers son nom en français, dans l'ordre alphabétique des noms. */
 export const LANGUAGES: Record<string, string> = {
-  de: "Allemand",
   en: "Anglais",
-  ar: "Arabe",
-  zh: "Chinois",
-  ko: "Coréen",
-  es: "Espagnol",
   fr: "Français",
-  el: "Grec",
-  it: "Italien",
-  ja: "Japonais",
-  nl: "Néerlandais",
-  pl: "Polonais",
-  pt: "Portugais",
-  vi: "Vietnamien",
 };
 
 const STORAGE_KEY = "oui-dire-tiny:langue";

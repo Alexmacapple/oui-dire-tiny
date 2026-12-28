@@ -10,7 +10,7 @@ La description initiale d'Ouï-dire date du 10 décembre 2026 (`c8e16cf`). Pour 
 
 - Moteur : [TinyASR](https://github.com/dkaraush/tinyasr) (Telegram, GPL-3.0-or-later), compilé en WebAssembly par le build depuis son code source, intégré sans modification dans `vendor/tinyasr/` au commit `39021c5`. Le reste de `src/engine/` (direct, stockage du modèle, appels entre la page et le worker, locuteurs) est repris d'[Earshot](https://github.com/rjwittams/earshot) de Robert Wittams (Apache-2.0).
 - Moteur CPU (WebAssembly) imposé, sans WebGPU. ONNX Runtime Web, dont la variante WebAssembly seule est servie depuis le site, jamais depuis un CDN, n'exécute plus que le modèle de voix des locuteurs.
-- Modèles : douze fichiers, 387 617 687 octets (388 Mo), téléchargés depuis Hugging Face à une révision épinglée, puis gardés sur l'appareil : onze modèles pour 14 langues et le détecteur de parole Silero. Aucun fichier de modèle n'est versionné dans ce dépôt.
+- Modèles : trois fichiers, 67 612 389 octets (68 Mo), téléchargés depuis Hugging Face à une révision épinglée, puis gardés sur l'appareil : le modèle du français (`fr-de`), celui de l'anglais (`en-ru-uk`) et le détecteur de parole Silero. Les autres langues d'Ouï-dire sont retirées. Aucun fichier de modèle n'est versionné dans ce dépôt.
 - Sans bundler : `src/**/*.ts` est compilé fichier pour fichier vers `site/js/`. Aucun fichier compilé n'est versionné.
 
 ### Moteur TinyASR
@@ -29,7 +29,7 @@ La description initiale d'Ouï-dire date du 10 décembre 2026 (`c8e16cf`). Pour 
 
 ### Téléchargement du modèle
 
-Au premier lancement, les douze fichiers sont téléchargés, deux à la fois au plus, le détecteur de parole et le fichier de la langue courante en premier : les 14 langues fonctionnent ensuite hors connexion. Les fichiers restent compressés sur l'appareil, et un seul est décompressé à la fois, au moment de le charger.
+Au premier lancement, les trois fichiers sont téléchargés, deux à la fois au plus, le détecteur de parole et le fichier de la langue courante en premier : le français et l'anglais fonctionnent ensuite hors connexion. Les fichiers restent compressés sur l'appareil, et un seul est décompressé à la fois, au moment de le charger.
 
 Le téléchargement de chaque fichier (`src/engine/modelstore.ts`) remplit un tampon de la taille annoncée par le manifeste embarqué (`app/assets/model.json`) :
 
@@ -65,7 +65,7 @@ La suite complète, par une seule commande :
 npm test
 ```
 
-Cette commande enchaîne la vérification des types, les tests unitaires, le build du site dans `site/`, le miroir local des modèles dans `models/` (téléchargé une fois, 388 Mo et 27 Mo de modèle de voix, puis réutilisé) et les tests de bout en bout Playwright dans WebKit (proche de Safari) et Chromium (proche d'Android).
+Cette commande enchaîne la vérification des types, les tests unitaires, le build du site dans `site/`, le miroir local des modèles dans `models/` (téléchargé une fois, 68 Mo et 27 Mo de modèle de voix, puis réutilisé) et les tests de bout en bout Playwright dans WebKit (proche de Safari) et Chromium (proche d'Android).
 
 Pendant la suite, les tests lisent le modèle depuis le miroir local. Le micro est remplacé par des fichiers audio de référence français (`tests/fixtures/audio/`, licences dans `tests/fixtures/audio/LICENCES.md`), et le texte obtenu est comparé au texte de référence : le taux d'erreur sur les mots (WER) doit être de 15 % au plus.
 
@@ -96,7 +96,7 @@ Trois essais ne font pas partie de `npm test` : ils demandent une copie d'Ouï-d
 
   Le serveur de l'essai écoute sur deux ports (`COEXISTENCE_PORT`, 8795 par défaut, et le suivant) : le premier envoie les en-têtes COOP et COEP, le second non, comme GitHub Pages.
 
-- **Hébergement** (`tests/hebergement/`) : le téléchargement des vrais fichiers depuis Hugging Face, par le code de l'app. Il faut le réseau ; environ 500 Mo sont téléchargés par navigateur.
+- **Hébergement** (`tests/hebergement/`) : le téléchargement des vrais fichiers depuis Hugging Face, par le code de l'app. Il faut le réseau ; environ 100 Mo sont téléchargés par navigateur.
 
   ```bash
   npx playwright test -c tests/hebergement/playwright.config.ts
@@ -206,7 +206,7 @@ Pour les tests, le serveur local tient un journal des requêtes qu'il reçoit (`
 
 Ouï-dire Tiny n'est pas publiée : la création du dépôt et la mise en ligne reviennent à Alex. Une fois le dépôt créé, chaque push sur `main` publiera le site à l'adresse prévue, <https://alexmacapple.github.io/oui-dire-tiny/>, par le workflow `.github/workflows/pages.yml` : vérification des types (`npm run check`), tests unitaires (`npm run test:unit`), installation de la chaîne Rust (`npm run install-rust`), build, publication de `site/`. Les tests de bout en bout ne tournent pas dans le workflow. Ce workflow n'a jamais été exécuté pour Ouï-dire Tiny : la compilation de TinyASR sur Linux est non vérifiée.
 
-Un seul test sort du poste. Dans un profil mobile neuf, il attend le guide du site publié, choisit le navigateur et vérifie que le bouton d’enregistrement devient actif après le téléchargement des modèles depuis Hugging Face (388 Mo). Le diagnostic transcrit ensuite l’extrait de référence sans second téléchargement. L’essai ne sollicite pas le micro du téléphone. Pour le lancer séparément, utiliser la commande suivante.
+Un seul test sort du poste. Dans un profil mobile neuf, il attend le guide du site publié, choisit le navigateur et vérifie que le bouton d’enregistrement devient actif après le téléchargement des modèles depuis Hugging Face (68 Mo). Le diagnostic transcrit ensuite l’extrait de référence sans second téléchargement. L’essai ne sollicite pas le micro du téléphone. Pour le lancer séparément, utiliser la commande suivante.
 
 ```bash
 npm run test:en-ligne
@@ -272,7 +272,7 @@ Un énoncé est attribué en entier à une voix. Les seuils de ressemblance sont
 
 ## Premier lancement et pannes
 
-Quand le modèle manque, l’app indique la taille à télécharger (388 Mo pour les douze fichiers), conseille le Wi-Fi et montre la progression. Si un repère local ou des séances attestent une utilisation antérieure, elle signale l’effacement. Si tout a été effacé, elle affiche le premier lancement.
+Quand le modèle manque, l’app indique la taille à télécharger (68 Mo pour les trois fichiers), conseille le Wi-Fi et montre la progression. Si un repère local ou des séances attestent une utilisation antérieure, elle signale l’effacement. Si tout a été effacé, elle affiche le premier lancement.
 
 Après une panne, « Réessayer le téléchargement » apparaît dans l’alerte. Au premier lancement, le clic conserve le choix du navigateur dans l’entrée d’historique le temps du rechargement. L’app consomme ce choix avant de relancer le téléchargement, même si aucun fichier n’a été reçu. Les autres onglets gardent leur fonctionnement habituel.
 

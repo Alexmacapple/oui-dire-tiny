@@ -1,5 +1,5 @@
 // Essais de l'hébergement des modèles contre les vrais fichiers de Hugging Face. Hors de « npm test » : ils sortent
-// du poste et téléchargent environ 500 Mo par navigateur. Le site doit être construit et le miroir local présent.
+// du poste et téléchargent environ 100 Mo par navigateur. Le site doit être construit et le miroir local présent.
 //   npx playwright test -c tests/hebergement/playwright.config.ts
 import { defineConfig, devices } from "@playwright/test";
 import { ISOLATED } from "../../scripts/ports.ts";

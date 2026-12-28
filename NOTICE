@@ -16,9 +16,9 @@ TinyASR
   Licence : GPL-3.0-or-later, modèles compris
   Le code source est intégré sans modification dans vendor/tinyasr/, sans ses modèles ni ses binaires. Le build le
   compile en WebAssembly (scripts/build-wasm.mjs) ; les binaires sont servis par le site (vendor/tinyasr/*.wasm).
-  Les modèles ne sont pas distribués avec ce logiciel : l'app télécharge onze fichiers .tzf.gz et le fichier de
+  Les modèles ne sont pas distribués avec ce logiciel : l'app télécharge deux fichiers .tzf.gz et le fichier de
   détection de parole depuis https://huggingface.co/TelegramMessenger/TinyASR, révision
-  7a22af6ecb5b28aab96afb92be6b528b079a4d7d (387 617 687 octets, environ 388 Mo), chacun contrôlé par taille et
+  7a22af6ecb5b28aab96afb92be6b528b079a4d7d (67 612 389 octets, environ 68 Mo), chacun contrôlé par taille et
   sha256 (app/assets/model.json). Ils sont utilisés tels quels.
   Données d'entraînement, telles que TinyASR les déclare : surtout YODAS v3 (ESPnet, CC BY 3.0),
   https://huggingface.co/datasets/espnet/yodas3, un corpus d'audio YouTube sous licences Creative Commons ; la

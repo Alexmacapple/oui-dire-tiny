@@ -64,15 +64,15 @@ for (const { name, origin, isolated, multithread } of CASES) {
     expect(binaries.length, "le module WebAssembly vient du site").toBeGreaterThan(0);
     // le binaire à plusieurs fils en page isolée, celui à un fil sinon ; ONNX Runtime ne sert qu'aux locuteurs, masqués
     expect(binaries.every((file) => (multithread ? /^\/vendor\/tinyasr\/tinyasr-mt(-relaxed)?\.wasm$/ : /^\/vendor\/tinyasr\/tinyasr(-relaxed)?\.wasm$/).test(file)), binaries.join(", ")).toBe(true);
-    expect(requested.filter((url) => url.includes("/models/tinyasr/")).length, "le modèle vient du miroir local").toBe(12);
+    expect(requested.filter((url) => url.includes("/models/tinyasr/")).length, "le modèle vient du miroir local").toBe(3);
     await expectNoOffsiteRequests(page, offsite);
   });
 }
 
 test("un fichier du modèle altéré est refusé", async ({ page }) => {
-  // Arrange : le miroir sert ja.tzf.gz avec un octet changé, à taille égale ; ce fichier n'est pas celui de la
+  // Arrange : le miroir sert en-ru-uk.tzf.gz avec un octet changé, à taille égale ; ce fichier n'est pas celui de la
   // langue chargée : tous les fichiers du modèle sont contrôlés, pas seulement celui qui sert tout de suite
-  await page.route("**/models/tinyasr/models/ja.tzf.gz", async (route) => {
+  await page.route("**/models/tinyasr/models/en-ru-uk.tzf.gz", async (route) => {
     const response = await route.fetch();
     const body = await response.body();
     body[body.length >> 1] ^= 0xff;
@@ -84,7 +84,7 @@ test("un fichier du modèle altéré est refusé", async ({ page }) => {
 
   // Assert : le modèle n'est pas chargé et la dictée reste indisponible
   await expect(page.getByRole("alert")).toContainText("ne correspond pas au manifeste", { timeout: 120_000 });
-  await expect(page.getByRole("alert")).toContainText("ja.tzf.gz");
+  await expect(page.getByRole("alert")).toContainText("en-ru-uk.tzf.gz");
   await expect(page.locator("#status")).toHaveText("Le modèle n'a pas pu être chargé.");
   await expect(page.getByRole("button", { name: "Démarrer l'enregistrement" })).toBeDisabled();
 });

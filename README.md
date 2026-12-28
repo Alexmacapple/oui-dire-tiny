@@ -22,7 +22,7 @@ Prendre des notes en réunion, c'est écouter à moitié. Les services de transc
 Ouï-dire Tiny transcrit la parole directement sur le téléphone, dans le navigateur.
 
 - **Tout reste sur le téléphone** : l'audio et le texte ne quittent jamais l'appareil, sauf le texte que vous partagez.
-- **Hors connexion**, dans 14 langues, après un premier téléchargement de 388 Mo.
+- **Hors connexion**, en français et en anglais, après un premier téléchargement de 68 Mo.
 - **Aucun compte**, aucun serveur, aucune télémétrie.
 
 Pour qui assiste à des réunions et veut en garder le texte, avec un iPhone posé sur la table. La première version a été conçue pour l'usage d'Alex, sur un iPhone 12 Pro Max.
@@ -36,7 +36,7 @@ Ouvrir l'adresse sur le téléphone : l'app montre d'abord comment l'ajouter à 
 - **iPhone** : ouvrir le site dans Safari, Partager, « Sur l'écran d'accueil », Ajouter.
 - **Android** : ouvrir le site dans Chrome, toucher « Installer Ouï-dire Tiny », ou menu ⋮, « Installer l'application ». Non testé sur un vrai téléphone ([#18](https://github.com/Alexmacapple/oui-dire/issues/18)).
 
-Ouvrir ensuite l’app depuis son icône, en Wi-Fi pour le premier téléchargement (388 Mo). Si le modèle est effacé, il faudra le télécharger à nouveau. Sur iPhone, l’app installée et Safari conservent leurs séances séparément.
+Ouvrir ensuite l’app depuis son icône, en Wi-Fi pour le premier téléchargement (68 Mo). Si le modèle est effacé, il faudra le télécharger à nouveau. Sur iPhone, l’app installée et Safari conservent leurs séances séparément.
 
 **Si vous devez changer d’app sur iPhone**, testez d’abord la [copie de secours dans Safari](docs/guide.md#changer-dapp-sur-iphone). Elle peut conserver la parole si le traitement en direct se fige. Pour une réunion importante, gardez Ouï-dire Tiny au premier plan.
 

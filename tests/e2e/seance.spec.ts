@@ -293,7 +293,7 @@ test("le français est la langue par défaut ; une autre langue choisie est appl
   await page.getByRole("link", { name: "Réglages" }).click();
   const choice = page.getByLabel("Langue des prochaines séances");
   await expect(choice).toHaveValue("fr");
-  await expect(choice.locator("option")).toHaveCount(14);
+  await expect(choice.locator("option")).toHaveCount(2);
 
   // Act : choisir l'anglais, puis enregistrer
   await choice.selectOption({ label: "Anglais" });

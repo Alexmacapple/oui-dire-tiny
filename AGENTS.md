@@ -33,7 +33,7 @@ C'est une copie d'[Ouï-dire](https://github.com/Alexmacapple/oui-dire), prise a
   - Le dossier `.claude/` d'un dépôt tiers s'inspecte en mode zero-trust ; n'en reprendre aucun réglage ni hook.
   - Conserver les licences et les attributions : `NOTICE` et l'écran « À propos ». Le modèle WeSpeaker des étiquettes de locuteurs est sous CC BY 4.0 : afficher son attribution.
 - **Moteur CPU (WebAssembly) imposé, sans WebGPU.** Un fil sans isolation cross-origin, plusieurs avec ; le moteur dit en console quand il retombe sur un fil, et le diagnostic affiche les fils qui calculent vraiment. Les fils auxiliaires sont un fichier du site (`tinyasr_thread.js`) : la politique de sécurité n'ouvre pas `worker-src` à `blob:`. ONNX Runtime Web (variante WebAssembly seule, servie depuis le site, jamais depuis un CDN) n'exécute plus que le modèle WeSpeaker.
-- **Modèles** : douze fichiers téléchargés depuis Hugging Face (`TelegramMessenger/TinyASR`, révision `7a22af6ecb5b28aab96afb92be6b528b079a4d7d`), 387 617 687 octets (388 Mo) : onze modèles pour 14 langues et le détecteur de parole Silero. Chacun est contrôlé en taille et en sha256 contre `app/assets/model.json`, et reste compressé sur l'appareil ; un seul modèle est chargé à la fois. Ne jamais versionner un fichier de modèle (`.tzf`, `.onnx`, `.gz`), même sous 100 Mo.
+- **Modèles** : trois fichiers téléchargés depuis Hugging Face (`TelegramMessenger/TinyASR`, révision `7a22af6ecb5b28aab96afb92be6b528b079a4d7d`), 67 612 389 octets (68 Mo) : les modèles du français (`fr-de`) et de l'anglais (`en-ru-uk`), seules langues proposées (décision d'Alex du 28 décembre 2026, voir `ECARTS.md`), et le détecteur de parole Silero. Chacun est contrôlé en taille et en sha256 contre `app/assets/model.json`, et reste compressé sur l'appareil ; un seul modèle est chargé à la fois. Ne jamais versionner un fichier de modèle (`.tzf`, `.onnx`, `.gz`), même sous 100 Mo.
 - **Hébergement** : GitHub Pages, publié par un workflow GitHub Actions qui construit le TypeScript à chaque push sur `main`. Aucun fichier compilé n'est versionné.
   - L'isolation cross-origin (COOP et COEP) est une **optimisation** : elle permet plusieurs fils. L'app doit fonctionner aussi sans elle, à un seul fil.
   - GitHub Pages n'envoie pas ces en-têtes : un service worker les ajoute, à la manière de `coi-serviceworker`, avec `require-corp`. Safari ne reconnaît pas `credentialless`.
@@ -60,7 +60,7 @@ C'est une copie d'[Ouï-dire](https://github.com/Alexmacapple/oui-dire), prise a
 - Le workflow Pages (`.github/workflows/pages.yml`) lance la vérification des types et les tests unitaires avant chaque publication ; les tests de bout en bout ne tournent qu'en local.
 - Serveur de test qui sert l'app avec et sans en-têtes COOP et COEP.
 - Modèle servi depuis un miroir local ; un seul test de fumée vise le site en ligne.
-- Micro remplacé par des fichiers audio de référence (technique du faux micro d'Earshot) ; taux d'erreur sur les mots (WER) inférieur ou égal à 15 % pour le français. Chacune des 14 langues est vérifiée sur un extrait de parole réelle (`tests/e2e/langues.spec.ts`).
+- Micro remplacé par des fichiers audio de référence (technique du faux micro d'Earshot) ; taux d'erreur sur les mots (WER) inférieur ou égal à 15 % pour le français. Chacune des deux langues est vérifiée sur un extrait de parole réelle (`tests/e2e/langues.spec.ts`).
 - La définition de « terminé » de la première version est dans la spec, issue #1.
 
 ## Commentaires dans le code

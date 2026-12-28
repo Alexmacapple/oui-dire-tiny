@@ -13,7 +13,7 @@ Pour chacune des deux apps, à usage égal :
 - la mémoire tient : ni page rechargée par iOS, ni app fermée, pendant une dictée, un import long et l'identification des locuteurs ;
 - une prise d'une heure va au bout, avec quel retard du texte, quelle chauffe et quelle batterie ;
 - une interruption (appel, autre app, écran verrouillé) ne perd rien de plus dans une app que dans l'autre, et la reprise fonctionne ;
-- les 14 langues se chargent hors connexion ;
+- le français et l'anglais se chargent hors connexion ;
 - les deux apps installées côte à côte ne s'altèrent pas.
 
 ## Conditions d'égalité
@@ -29,7 +29,7 @@ Une comparaison ne vaut que si tout le reste est égal. Pour chaque essai :
 ## Avant de commencer
 
 1. Ouï-dire Tiny doit être publiée : le micro et le service worker exigent une adresse en HTTPS. L'adresse prévue est <https://alexmacapple.github.io/oui-dire-tiny/> ; elle reste à confirmer à la publication, qui revient à Alex. Ouï-dire est à <https://alexmacapple.github.io/oui-dire/>.
-2. Libérer 3 Go sur l'iPhone. Safari et l'écran d'accueil ont des stockages séparés : chaque app télécharge son modèle une fois dans chacun, soit 308 Mo deux fois pour Ouï-dire et 388 Mo deux fois pour Ouï-dire Tiny. Les deux apps sont servies par la même origine et partagent donc le même quota de stockage.
+2. Libérer 3 Go sur l'iPhone. Safari et l'écran d'accueil ont des stockages séparés : chaque app télécharge son modèle une fois dans chacun, soit 308 Mo deux fois pour Ouï-dire et 68 Mo deux fois pour Ouï-dire Tiny. Les deux apps sont servies par la même origine et partagent donc le même quota de stockage.
 3. Relever la version d'iOS : Réglages, Général, Informations.
 4. Préparer la parole de référence sur le Mac. Pour les dictées courtes, le fichier de repères de `docs/protocoles/arriere-plan-telephone.md`, lu par `say -v Thomas -f reperes.txt`. Pour les essais d'une heure, un enregistrement de parole française d'une heure dont on dispose librement (une réunion déjà enregistrée, une lecture), en un seul fichier audio, copié sur l'iPhone dans Fichiers.
 5. Prévoir un second téléphone pour appeler l'iPhone.
@@ -51,7 +51,7 @@ Refaire l'étape depuis les apps de l'écran d'accueil (Réglages de l'app, « D
 
 Dans un mode d'ouverture où l'app n'a encore rien téléchargé, pour chaque app :
 
-1. Ouvrir l'app. Relever la taille annoncée : 308 Mo pour Ouï-dire, 388 Mo pour Ouï-dire Tiny.
+1. Ouvrir l'app. Relever la taille annoncée : 308 Mo pour Ouï-dire, 68 Mo pour Ouï-dire Tiny.
 2. Le téléchargement démarre seul : chronométrer. Relever le message affiché sous la barre de progression : « L'écran est maintenu allumé jusqu'à la fin du téléchargement. » est attendu dans les deux apps.
 3. Vers la moitié, activer le mode avion pendant vingt secondes, puis le désactiver. Relever ce que l'app affiche pendant la coupure, et si le téléchargement reprend où il s'était arrêté ou repart de zéro.
 4. À la fin, relever le temps total et le statut. Fermer l'app, activer le mode avion, la rouvrir : elle doit afficher « Prête, hors connexion. ».

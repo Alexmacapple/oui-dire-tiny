@@ -545,14 +545,14 @@ test("chaque langue de l'app a son modèle dans app/assets/model.json, et chaque
   };
   const page = readFileSync(new URL("../../app/index.html", import.meta.url), "utf8");
 
-  // Assert : les quatorze langues, sans une de plus ; « zh » reste le code de l'app, « zh-Hans » celui du fichier
+  // Assert : le français et l'anglais, sans une langue de plus, chacun par son propre fichier
   assert.deepEqual(Object.keys(model.languages).sort(), Object.keys(LANGUAGES).sort());
-  assert.equal(Object.keys(LANGUAGES).length, 14);
-  assert.equal(model.languages.zh.code, "zh-Hans");
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), ["en", "fr"]);
+  assert.deepEqual([model.languages.fr.file, model.languages.en.file], ["models/fr-de.tzf.gz", "models/en-ru-uk.tzf.gz"]);
   for (const [language, { file }] of Object.entries(model.languages)) assert.ok(model.files[file], `${language} : ${file} absent du manifeste`);
   const used = new Set([model.vad, ...Object.values(model.languages).map(({ file }) => file)]);
   assert.deepEqual(Object.keys(model.files).sort(), [...used].sort(), "aucun fichier téléchargé pour rien");
-  assert.equal(used.size, 12);
+  assert.equal(used.size, 3);
   for (const [file, { sha256 }] of Object.entries(model.files)) assert.match(sha256, /^[0-9a-f]{64}$/, file);
   // la taille annoncée avant tout téléchargement est celle du manifeste
   const megabytes = Math.round(Object.values(model.files).reduce((sum, file) => sum + file.size, 0) / 1e6);

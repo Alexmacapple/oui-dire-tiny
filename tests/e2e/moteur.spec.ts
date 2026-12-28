@@ -199,8 +199,8 @@ for (const { name, origin } of [{ name: "à plusieurs fils", origin: ISOLATED },
       let loads = (await engineState(page)).loads;
       let loaded = (await engineState(page)).model;
 
-      // Act : trois tours des quatorze langues
-      for (let round = 0; round < 3; round++) {
+      // Act : quatre tours des deux langues ; le premier sert d'échauffement à l'allocateur
+      for (let round = 0; round < 4; round++) {
         for (const [language, { file, code }] of Object.entries(MODEL.languages)) {
           await silence(language);
           const state = await engineState(page);
@@ -214,12 +214,12 @@ for (const { name, origin } of [{ name: "à plusieurs fils", origin: ISOLATED },
         memory.push((await engineState(page)).memoryBytes);
       }
 
-      // Assert : la mémoire WebAssembly n'a pas grandi après le premier tour, et reste sous le plafond du binaire à plusieurs fils
+      // Assert : la mémoire WebAssembly ne grandit plus sur les trois derniers tours, et reste sous le plafond du binaire à plusieurs fils
       console.log(`[${testInfo.project.name}] ${name} : mémoire du moteur après chaque tour : ${memory.map((bytes) => `${Math.round(bytes / 1048576)} Mio`).join(", ")} ; ${loads} chargements`);
       expect(await engineWhere(page)).toBe("worker");
-      expect(memory[2], "la mémoire ne grandit plus d'un tour à l'autre").toBe(memory[1]);
-      expect(memory[1]).toBe(memory[0]);
-      expect(memory[2]).toBeLessThanOrEqual(SHARED_MEMORY_PAGES.maximum * WASM_PAGE_BYTES);
+      expect(memory[3], "la mémoire ne grandit plus d'un tour à l'autre").toBe(memory[2]);
+      expect(memory[2]).toBe(memory[1]);
+      expect(memory[3]).toBeLessThanOrEqual(SHARED_MEMORY_PAGES.maximum * WASM_PAGE_BYTES);
     });
   });
 }
@@ -252,7 +252,7 @@ test.describe("ce qui est lu et téléchargé", () => {
   });
 
   test("à l'ouverture comme au changement de langue, seuls la détection de parole et le modèle de la langue sont lus", async ({ page, context }) => {
-    // Arrange : un premier lancement met les douze fichiers sur l'appareil. Puis une seconde page, moteur sur la page,
+    // Arrange : un premier lancement met les trois fichiers sur l'appareil. Puis une seconde page, moteur sur la page,
     // où la lecture du stockage se voit : chaque fichier du modèle a sa taille. (Pas de rechargement : service worker
     // bloqué, le WebKit de Playwright vide la Cache API quand la page se recharge.)
     const sizes = Object.fromEntries(Object.entries(MODEL.files).map(([file, { size }]) => [size, file]));
@@ -276,21 +276,19 @@ test.describe("ce qui est lu et téléchargé", () => {
       return read.map((bytes) => sizes[bytes]).filter(Boolean).sort();
     };
 
-    // Act, Assert : à l'ouverture, deux fichiers lus sur douze, et aucun retéléchargé
+    // Act, Assert : à l'ouverture, deux fichiers lus sur trois, et aucun retéléchargé
     await openReady(opened, ISOLATED);
     expect(await engineWhere(opened)).toBe("page");
     expect((await engine(opened)).source).toMatch(/^(opfs|cache)$/);
     expect(await modelFilesRead()).toEqual([MODEL.languages.fr.file, MODEL.vad].sort());
 
     // Act, Assert : au changement de langue, le seul modèle de la nouvelle langue ; la détection de parole n'est pas relue
-    await chooseLanguage(opened, "ja");
-    await recognize(opened, "langues/ja.wav", "ja");
-    expect(await modelFilesRead()).toEqual([MODEL.languages.ja.file]);
+    await chooseLanguage(opened, "en");
+    await recognize(opened, "langues/en.wav", "en");
+    expect(await modelFilesRead()).toEqual([MODEL.languages.en.file]);
     expect((await engineState(opened)).models, "le modèle précédent est libéré").toBe(1);
-    await recognize(opened, "langues/de.wav", "de");
-    expect(await modelFilesRead()).toEqual([MODEL.languages.de.file]);
     await recognize(opened, CLIP, "fr");
-    expect(await modelFilesRead(), "le français est dans le fichier de l'allemand, déjà chargé").toEqual([]);
+    expect(await modelFilesRead(), "le retour au français relit son seul fichier").toEqual([MODEL.languages.fr.file]);
   });
 });
 

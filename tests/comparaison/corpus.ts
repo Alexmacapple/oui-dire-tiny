@@ -1,5 +1,6 @@
 // Prépare le corpus de la comparaison des moteurs, dans un dossier hors Git.
-// La part publique vient du dépôt : les 3 extraits français des tests et les 13 extraits FLEURS des autres langues.
+// La part publique vient du dépôt : les 3 extraits français des tests et les extraits FLEURS des autres langues de
+// l'app (app/assets/model.json : l'anglais seul depuis le passage à deux langues) ; les deux apps sont mesurées dessus.
 // La part privée, facultative, est lue sur place et convertie en WAV 16 kHz mono 16 bits, avec 0,5 s de silence en
 // tête et 1,5 s en fin, par ffmpeg : rien n'en est copié dans le dépôt.
 //   <voix>  dossier d'un essai de voix : longueur/ref-long.wav et .txt, paires.json [{ nom, audio, texte }]
@@ -17,6 +18,7 @@ if (!out) throw new Error("usage : node tests/comparaison/corpus.ts <sortie> [<v
 const fixtures = resolve(import.meta.dirname, "../fixtures/audio");
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8")) as T;
 const languageName = new Intl.DisplayNames(["fr"], { type: "language" });
+const appLanguages = Object.keys(readJson<{ languages: Record<string, unknown> }>(resolve(import.meta.dirname, "../../app/assets/model.json")).languages);
 const clips: Clip[] = [];
 
 /** Convertit un audio privé dans le dossier de sortie et rend le chemin du WAV. */
@@ -42,6 +44,7 @@ if (voice && film) {
 }
 
 for (const [code, { text }] of Object.entries(readJson<Record<string, { text: string }>>(join(fixtures, "langues/references.json")))) {
+  if (!appLanguages.includes(code)) continue; // une langue que l'app ne propose plus
   clips.push({ corpus: `FLEURS, ${languageName.of(code)}`, nom: `fleurs-${code}`, audio: join(fixtures, "langues", `${code}.wav`), texte: text, langue: code });
 }
 

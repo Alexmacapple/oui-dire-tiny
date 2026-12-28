@@ -1,5 +1,5 @@
 // Test de fumée contre le site publié : le seul test qui sort du poste. Il télécharge le vrai modèle depuis
-// Hugging Face (388 Mo) et transcrit l'extrait de référence. Lancé à part : npm run test:en-ligne.
+// Hugging Face (68 Mo) et transcrit l'extrait de référence. Lancé à part : npm run test:en-ligne.
 import { expect, test } from "@playwright/test";
 import { expectChoiceFirst, MAX_WER, references, watchModelStart } from "../support/app.ts";
 import { wer } from "../support/wer.ts";
@@ -31,7 +31,7 @@ test("le site publié se charge, télécharge le modèle depuis Hugging Face et 
   await expect(record).toBeVisible();
   await expectChoiceFirst(page);
   const files = new Set(modelRequests.map((url) => new URL(url)).filter((url) => url.hostname === "huggingface.co").map((url) => url.pathname));
-  expect(files.size, "douze fichiers distincts du modèle sur Hugging Face").toBeGreaterThanOrEqual(12);
+  expect(files.size, "trois fichiers distincts du modèle sur Hugging Face").toBeGreaterThanOrEqual(3);
   await page.screenshot({ path: testInfo.outputPath("accueil-en-ligne.png"), fullPage: true });
 
   // La page de diagnostic doit réutiliser le modèle que l’application vient de charger.

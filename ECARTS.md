@@ -13,15 +13,16 @@ Les résultats cités renvoient à `docs/comparaison-moteurs.md` pour les mesure
 
 ## Ce qui change pour l'utilisateur
 
-Cinq choses, et elles seules, sont visibles à l'écran.
+Six choses, et elles seules, sont visibles à l'écran.
 
 - **Le texte transcrit, sa vitesse et sa mémoire.** C'est le modèle : TinyASR n'écrit pas comme Cohere (il écrit par exemple les nombres en chiffres) et ne se trompe pas aux mêmes endroits. La comparaison mesurée est dans `docs/comparaison-moteurs.md`.
 - **Le nom** : « Ouï-dire Tiny » au lieu de « Ouï-dire », dans les titres de page, le nom installé sur l'écran d'accueil, l'en-tête et les phrases qui nomment l'app.
-- **La taille annoncée** : 388 Mo au lieu de 308 Mo au premier lancement, et « Libérez environ 500 Mo » au lieu de « 400 Mo » quand la place manque. Les deux chiffres suivent le total réel des douze fichiers, 387 617 687 octets.
+- **Les langues** : le français et l'anglais seulement, au lieu de 14, par décision d'Alex du 28 décembre 2026 (voir « Deux langues au lieu de quatorze »).
+- **La taille annoncée** : 68 Mo au lieu de 308 Mo au premier lancement, et « Libérez environ 100 Mo » au lieu de « 400 Mo » quand la place manque. Les deux chiffres suivent le total réel des trois fichiers, 67 612 389 octets.
 - **Les mentions du modèle et les crédits**, dans « À propos » : TinyASR, Silero VAD et les données que TinyASR déclare remplacent Cohere Transcribe 2 ; ONNX Runtime Web reste cité pour le seul modèle des voix ; FLEURS est cité pour les extraits de test.
 - **La licence** : GPL-3.0-or-later au lieu d'Apache-2.0, avec un lien vers le code source.
 
-Tout le reste est celui d'Ouï-dire : écrans, 14 langues hors connexion, enregistrement, texte provisoire, sauvegarde, reprise, rattrapage, import, copie de secours, diagnostic, garanties de confidentialité.
+Tout le reste est celui d'Ouï-dire : écrans, langues gardées hors connexion, enregistrement, texte provisoire, sauvegarde, reprise, rattrapage, import, copie de secours, diagnostic, garanties de confidentialité.
 
 ## Différences à connaître, avec une proposition
 
@@ -37,6 +38,16 @@ Aucune fonction d'Ouï-dire n'est retirée, masquée ou affaiblie. Les points su
 8. **Un point peut rester toutes les cinq minutes dans un rattrapage long.** L'app remet l'arriéré au moteur par blocs de 300 s au plus (`src/catchup.ts`, identique à Ouï-dire). TinyASR ferme par un point la dernière phrase de l'audio qu'il reçoit ; si la limite d'un bloc tombe en milieu de phrase, ce point reste et le bloc suivant commence par une majuscule. Non mesuré : ce que fait Ouï-dire à la même limite. Proposition : accepter. Le corriger demanderait que le rattrapage dise au moteur qu'une suite existe, donc de modifier `src/catchup.ts` et le contrat du moteur, tous deux identiques à Ouï-dire aujourd'hui.
 9. **Hors connexion, l'app ne s'ouvre que si les douze fichiers sont sur l'appareil**, y compris ceux des langues qu'on n'utilise pas. C'est la règle d'Ouï-dire (tous les fichiers du modèle), appliquée à la décision prise : les 14 langues hors connexion dès l'installation. Un premier téléchargement interrompu se termine donc en ligne, dans les deux apps. Proposition : accepter ; l'autre choix est celui du point 2.
 10. **Un fil de calcul qui meurt en cours de route n'est pas détecté.** Le moteur vérifie que ses fils auxiliaires démarrent, et se replie sur un seul fil sinon. Si le navigateur tuait un fil après ce démarrage, la reconnaissance en cours attendrait sans fin ; le rattrapage, lui, abandonne après deux minutes de silence du moteur et demande de fermer puis de rouvrir l'app, comme dans Ouï-dire. Ce cas n'a pas été observé et n'a pas pu être provoqué : non vérifié. Proposition : le surveiller pendant la prise d'une heure du protocole iPhone.
+
+## Deux langues au lieu de quatorze
+
+Décision d'Alex du 28 décembre 2026, prise après la première publication : ne télécharger que le petit modèle, pour comparer Ouï-dire Tiny à Ouï-dire, avec le français et l'anglais seuls. Ce choix remplace la décision initiale (les 14 langues hors connexion dès l'installation) et rend sans objet les points 2 et 9 ci-dessus, écrits avant lui.
+
+- **Téléchargé** : trois fichiers, le détecteur de parole (1,9 Mo), le modèle du français (`fr-de`, 32,3 Mo) et celui de l'anglais (`en-ru-uk`, 33,4 Mo), soit 67 612 389 octets, au lieu de douze fichiers et 387 617 687 octets. Le modèle du français reconnaît aussi l'allemand, mais l'allemand n'est pas proposé.
+- **Fichiers modifiés** : `app/assets/model.json` (deux langues, trois fichiers), `src/languages.ts` (deux langues), les tailles de `app/index.html`, `src/main.ts`, `app/sw.js`, `NOTICE`, `README.md`, `PRODUCT.md`, `docs/fonctionnement.md` et `docs/protocole-iphone.md`.
+- **Une langue choisie avant le changement** (allemand, japonais…) et restée dans le stockage du navigateur ramène au français : `chosenLanguage` ne rend qu'une langue connue. Test : `tests/unit/langues-modele.test.ts`, qui échoue avec l'ancienne liste.
+- **Tests adaptés.** Les tests des langues retirées n'ont plus d'objet : les transitions français, allemand, français et espagnol, italien, portugais de `tests/e2e/langues.spec.ts`, et les écritures sans espaces (chinois, japonais) de `tests/e2e/rattrapage-long.spec.ts`, sont retirés. Remplacés là où la garantie reste : la transition français, anglais, français (import et dictée, trois chargements, rien de retéléchargé) ; le redémarrage hors connexion sur l'anglais au lieu du japonais ; la lecture du seul fichier de la langue au changement (`tests/e2e/moteur.spec.ts`) ; l'indépendance des réglages des deux apps avec les seules langues qu'elles partagent (`tests/coexistence/coexistence.spec.ts`). Le témoin « un extrait allemand reconnu en français » est gardé : il ne demande pas l'allemand à l'app. Comptes ajustés : trois fichiers au miroir au lieu de douze, deux langues au menu au lieu de quatorze ; le fichier altéré du contrôle d'intégrité est celui de l'anglais au lieu du japonais (toujours un fichier qui ne sert pas tout de suite). Deux tests dépendaient de la taille sans le dire : la barre de progression suit le libellé à un mégaoctet près, écrit tel quel au lieu d'une précision relative qui ne laissait plus que 0,3 Mo sur 68 Mo ; la mémoire du moteur se stabilise après un tour d'échauffement (quatre tours au lieu de trois, égalité exigée sur les trois derniers), car un seul tour des deux langues ne passe plus par toutes les tailles de modèle.
+- **Non repris** : les mesures de `docs/comparaison-moteurs.md` portent encore sur les 14 langues et sur 388 Mo ; elles restent valables pour le français et l'anglais, que ce changement ne touche pas. Le corpus du harnais de comparaison (`tests/comparaison/corpus.ts`) ne garde plus que les extraits des langues de `model.json`, pour les deux apps ; le harnais n'a pas été relancé après ce changement.
 
 ## Moteur (`src/engine/`)
 

@@ -34,7 +34,7 @@ async function watchFirstLaunch(page: Page): Promise<void> {
 }
 
 const sightings = (page: Page) => page.evaluate(() => (window as unknown as { firstLaunchSeen: Sighting[] }).firstLaunchSeen);
-const megabytesDone = (sighting: Sighting) => Number(/Modèle : (\d+) Mo sur 388 Mo/.exec(sighting.label)?.[1] ?? NaN);
+const megabytesDone = (sighting: Sighting) => Number(/Modèle : (\d+) Mo sur 68 Mo/.exec(sighting.label)?.[1] ?? NaN);
 
 test("au premier lancement, l'écran d'explication puis la progression s'affichent", async ({ page }) => {
   // Arrange : un appareil qui n'a rien
@@ -46,7 +46,7 @@ test("au premier lancement, l'écran d'explication puis la progression s'affiche
   // Assert : l'explication, lisible pendant le téléchargement
   await expect(page.locator("#view-first")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Avant la première réunion, un téléchargement" })).toBeVisible();
-  await expect(page.locator("#first-size")).toHaveText("388 Mo");
+  await expect(page.locator("#first-size")).toHaveText("68 Mo");
   await expect(page.locator("#view-first")).toContainText("à télécharger");
   await expect(page.locator("#view-first")).toContainText("Wi-Fi conseillé");
   await expect(page.locator("#view-first")).toContainText("Sur iPhone, l’app installée et Safari ont chacun leur stockage");
@@ -54,14 +54,14 @@ test("au premier lancement, l'écran d'explication puis la progression s'affiche
   await expect(page.locator("#view-first, #view-install").filter({ hasText: /plus jamais|une seule fois/ })).toHaveCount(0);
   await expectReady(page);
 
-  // la progression : des étapes croissantes jusqu'à 388 Mo, sur l'écran de premier lancement, bouton indisponible
+  // la progression : des étapes croissantes jusqu'à 68 Mo, sur l'écran de premier lancement, bouton indisponible
   const during = (await sightings(page)).filter((sighting) => !Number.isNaN(megabytesDone(sighting)));
   const done = during.map(megabytesDone);
   expect(done.length, `étapes relevées : ${done.join(", ")}`).toBeGreaterThanOrEqual(3);
   expect(done).toEqual([...done].sort((a, b) => a - b));
-  expect(done.at(-1)).toBe(388);
+  expect(done.at(-1)).toBe(68);
   // la barre suit le libellé : même proportion, à un mégaoctet près
-  for (const sighting of during) expect(sighting.bar, sighting.label).toBeCloseTo(megabytesDone(sighting) / 388, 2);
+  for (const sighting of during) expect(Math.abs(sighting.bar * 68 - megabytesDone(sighting)), sighting.label).toBeLessThanOrEqual(1);
   expect(during.every((sighting) => sighting.firstVisible && !sighting.homeVisible && sighting.header && sighting.recordDisabled)).toBe(true);
   expect(during.some((sighting) => sighting.cleared), "une vraie première ouverture ne parle pas de données effacées").toBe(false);
   expect(await page.locator("#download-caption").textContent(), "la dernière légende écrite").toBe("100 % téléchargés.");

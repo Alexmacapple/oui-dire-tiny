@@ -2,6 +2,10 @@
 
 Les changements visibles par les personnes qui utilisent Ouï-dire Tiny. Les entrées antérieures au 28 décembre 2026 sont celles d'Ouï-dire, dont cette app est une copie : elles sont gardées telles quelles. Le détail technique est dans l'historique Git, dans [les écarts avec Ouï-dire](ECARTS.md) et dans [le bilan de la v1 d'Ouï-dire](docs/bilan-v1.md).
 
+## Ouï-dire Tiny du 28 décembre 2026, deux langues
+
+- Seuls le français et l'anglais sont proposés. Le premier lancement télécharge 68 Mo, en trois fichiers, au lieu de 388 Mo. Une langue choisie auparavant et retirée ramène au français. Sur un appareil qui avait déjà les douze fichiers, ceux qui ne servent plus sont effacés après le contrôle du modèle.
+
 ## Ouï-dire Tiny du 28 décembre 2026
 
 - La transcription est faite par TinyASR au lieu de Cohere Transcribe 2 Nano. Les écrans, les 14 langues hors connexion, l'enregistrement, le texte provisoire, la sauvegarde, la reprise, le rattrapage, l'import, la copie de secours et le diagnostic sont ceux d'Ouï-dire.
