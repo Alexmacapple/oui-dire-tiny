@@ -17,8 +17,8 @@ test("le manifeste décrit Ouï-dire en app autonome, avec des icônes qui exist
   const manifestUrl = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(manifestUrl).not.toBeNull();
   const manifest = await page.evaluate(async (href) => (await fetch(href)).json(), manifestUrl!);
-  expect(manifest.name).toBe("Ouï-dire");
-  expect(manifest.short_name).toBe("Ouï-dire");
+  expect(manifest.name).toBe("Ouï-dire Tiny");
+  expect(manifest.short_name).toBe("Ouï-dire Tiny");
   expect(manifest.display).toBe("standalone");
   expect(manifest.lang).toBe("fr");
   expect(new URL(manifest.start_url, new URL(manifestUrl!, ISOLATED)).href).toBe(ISOLATED);
@@ -47,13 +47,13 @@ test("le manifeste décrit Ouï-dire en app autonome, avec des icônes qui exist
 // --- Issue #17 : guider l'installation ---
 // Sur le poste de développement, le guide est coupé par défaut (le reste de la suite ouvre l'app comme avant) :
 // ?installation=1 l'allume. Sur le site publié, il est toujours allumé (tests/unit/installation.test.ts).
-// Le modèle vient du miroir local (/oui-dire/models/), qui tient ici le rôle de Hugging Face : le journal du serveur
+// Le modèle vient du miroir local (/oui-dire-tiny/models/), qui tient ici le rôle de Hugging Face : le journal du serveur
 // prouve qu'aucun de ses fichiers n'est demandé avant le choix, et qu'il l'est après (le témoin n'est pas aveugle).
 // Mutation qui fait échouer chaque test de cette partie : ajouter « return { screen: "app", banner: false,
 // desktopNote: false }; » en tête de startScreen (src/install.ts). Les autres mutations sont nommées test par test.
 
 const GUIDED = `${ISOLATED}?installation=1`;
-const INSTALL_TITLE = "Ajouter Ouï-dire à l'écran d'accueil";
+const INSTALL_TITLE = "Ajouter Ouï-dire Tiny à l'écran d'accueil";
 
 const modelRequests = (journal: ServedRequest[]) => journal.filter((entry) => entry.path.includes("/models/"));
 
@@ -97,7 +97,7 @@ test("#17 : onglet de téléphone neuf : l'écran d'installation, et aucun fichi
   expect(modelRequests((await serverJournal(request)).slice(before)), "fichiers du modèle demandés avant le choix").toEqual([]);
   await expect(page.locator("#view-first")).toBeHidden();
   await expect(page.getByRole("button", { name: "Démarrer l'enregistrement" })).toBeHidden();
-  await expect(page).toHaveTitle("Ajouter à l'écran d'accueil - Ouï-dire");
+  await expect(page).toHaveTitle("Ajouter à l'écran d'accueil - Ouï-dire Tiny");
 
   // Le worker a sa propre chronologie. Comparer le geste au journal du serveur sur le même Mac.
   await page.evaluate(() => {
@@ -123,7 +123,7 @@ test("#17 : onglet de téléphone neuf : l'écran d'installation, et aucun fichi
 test("après une panne complète, Réessayer relance le modèle sans redemander le choix du navigateur", async ({ page }) => {
   let offline = true;
   let requestsAfterRetry = 0;
-  await page.route("**/models/nano-q4/**", (route) => {
+  await page.route("**/models/tinyasr/**", (route) => {
     if (offline) return route.abort();
     requestsAfterRetry++;
     return route.continue();
@@ -150,7 +150,7 @@ test("après une panne complète, Réessayer relance le modèle sans redemander 
 });
 
 test("la reprise après panne ne dispense pas du choix à l’ouverture suivante", async ({ page }) => {
-  await page.route("**/models/nano-q4/**", (route) => route.abort());
+  await page.route("**/models/tinyasr/**", (route) => route.abort());
   await page.goto(GUIDED);
   await page.locator("#install-browser").click();
   await expect(page.locator("#retry")).toBeVisible();
@@ -187,7 +187,7 @@ test.describe("Profil iPhone", () => {
 
     await offerInstall(page, "accepted");
     await expect(steps).toBeVisible();
-    await expect(page.getByRole("button", { name: "Installer Ouï-dire" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Installer Ouï-dire Tiny" })).toBeHidden();
   });
 });
 
@@ -199,7 +199,7 @@ test.describe("Profil Android", () => {
   test("#17 : sur Android, sans l'événement les étapes écrites ; avec lui, le bouton ouvre la fenêtre d'installation", async ({ page }) => {
     await page.goto(GUIDED);
     const steps = page.locator("#install-android");
-    const install = page.getByRole("button", { name: "Installer Ouï-dire" });
+    const install = page.getByRole("button", { name: "Installer Ouï-dire Tiny" });
 
     // sans l'événement : les étapes du menu de Chrome
     await expect(steps).toBeVisible();
@@ -222,7 +222,7 @@ test.describe("Profil Android", () => {
     await install.click();
     expect(await promptCalls(page)).toEqual(["dismissed", "accepted"]);
     await expect(page.locator("#install-done")).toBeVisible();
-    await expect(page.locator("#install-done")).toHaveText("Ouï-dire est installée : l'ouvrir depuis son icône, sur l'écran d'accueil.");
+    await expect(page.locator("#install-done")).toHaveText("Ouï-dire Tiny est installée : l'ouvrir depuis son icône, sur l'écran d'accueil.");
     await expect(steps).toBeHidden();
   });
 });

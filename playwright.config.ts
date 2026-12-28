@@ -1,5 +1,5 @@
-// Tests de bout en bout de Ouï-dire, en local, dans WebKit (proche de Safari) et Chromium (proche d'Android).
-// Le site doit être construit (npm run build) et le miroir du modèle présent (npm run fetch-model) :
+// Tests de bout en bout de Ouï-dire Tiny, en local, dans WebKit (proche de Safari) et Chromium (proche d'Android).
+// Le site doit être construit (npm run build) et le miroir des modèles présent (npm run fetch-model) :
 // la commande « npm test » fait les deux avant de lancer la suite.
 import { defineConfig, devices } from "@playwright/test";
 import { ISOLATED } from "./scripts/ports.ts";

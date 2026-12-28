@@ -99,7 +99,7 @@ test("une séance qu'un autre onglet rattrapait se rattrape ici quand on la rouv
   });
   await putStoredSlice(page, "reunion", "a", 0, 6);
   // le verrou de rattrapage est tenu, comme par un autre onglet, jusqu'à ce que le test le rende
-  await page.evaluate(() => void navigator.locks.request("oui-dire:rattrapage:reunion", () => new Promise((release) => Object.assign(window, { releaseCatchUp: release }))));
+  await page.evaluate(() => void navigator.locks.request("oui-dire-tiny:rattrapage:reunion", () => new Promise((release) => Object.assign(window, { releaseCatchUp: release }))));
   await page.evaluate(() => (location.hash = "#seance/reunion"));
   await expect(page.locator("#session-catch-up-text")).toContainText("en cours de transcription dans un autre onglet");
 

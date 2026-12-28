@@ -166,8 +166,8 @@ async function showTrace(): Promise<void> {
     function render(): void {
       const journal = journals[selector.selectedIndex];
       const header = details.checked
-        ? `Journal d’essai Ouï-dire, séance créée le ${date(journal.createdAt)}, dernier enregistrement le ${date(journal.latest)}, ${navigator.userAgent}`
-        : "Journal d’essai Ouï-dire, temps relatifs au début de chaque morceau";
+        ? `Journal d’essai Ouï-dire Tiny, séance créée le ${date(journal.createdAt)}, dernier enregistrement le ${date(journal.latest)}, ${navigator.userAgent}`
+        : "Journal d’essai Ouï-dire Tiny, temps relatifs au début de chaque morceau";
       const lines = piecesTraceReport(journal.pieces, { recordingElsewhere: recording, compact: !details.checked });
       fill(traceText, [header, ...lines].join("\n"));
     }

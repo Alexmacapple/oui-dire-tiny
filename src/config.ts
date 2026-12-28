@@ -7,7 +7,7 @@ export const APP_BASE = new URL("../", import.meta.url).href;
 /** L'app est affichée dans le cadre (iframe) d'un autre site : elle ne démarre pas. */
 export class FramedError extends Error {
   constructor() {
-    super("Ouï-dire ne démarre pas dans le cadre d'un autre site");
+    super("Ouï-dire Tiny ne démarre pas dans le cadre d'un autre site");
     this.name = "FramedError";
   }
 }
@@ -21,9 +21,9 @@ if (typeof window !== "undefined" && window.top !== window.self) {
   link.href = location.href;
   link.target = "_blank"; // un parent en bac à sable peut refuser la navigation de _top
   link.rel = "noopener";
-  link.textContent = "Ouvrir Ouï-dire directement";
+  link.textContent = "Ouvrir Ouï-dire Tiny directement";
   const notice = document.createElement("p");
-  notice.append("Ouï-dire ne s'ouvre pas dans la page d'un autre site. ", link);
+  notice.append("Ouï-dire Tiny ne s'ouvre pas dans la page d'un autre site. ", link);
   const main = document.createElement("main");
   main.append(notice);
   document.body.replaceChildren(main);
@@ -49,7 +49,7 @@ export function modelDir(model: ModelDescription): string {
     : `https://huggingface.co/${model.repo}/resolve/${model.revision}/`;
 }
 
-const SPEAKERS_KEY = "oui-dire:locuteurs";
+const SPEAKERS_KEY = "oui-dire-tiny:locuteurs";
 
 /** Le drapeau lu (et, si l'adresse le demande, posé) dans localStorage. Un stockage bloqué par le navigateur lève
  * SecurityError dès son accès : le drapeau reste alors éteint, et l'app se charge quand même. */

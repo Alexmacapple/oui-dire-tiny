@@ -5,9 +5,9 @@ import { dictate, engine, expectReady, expectNoOffsiteRequests, fakeMicDone, for
 import { wer } from "../support/wer.ts";
 
 const AUDIO = "fr-courte.wav";
-const APP_CACHE = /^oui-dire-app-/;
+const APP_CACHE = /^oui-dire-tiny-app-/;
 
-const appCaches = (page: import("@playwright/test").Page) => page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("oui-dire-app-")));
+const appCaches = (page: import("@playwright/test").Page) => page.evaluate(async () => (await caches.keys()).filter((name) => name.startsWith("oui-dire-tiny-app-")));
 
 test.afterEach(async ({ request }) => {
   await publishAppVersion(request, "");
@@ -88,8 +88,12 @@ test("après un premier chargement, réseau coupé, l'app s'ouvre et transcrit l
 test("avec réseau, une transcription ne fait aucune requête", async ({ page, context, request, browserName }, testInfo) => {
   // Arrange : l'app chargée et en cache, le fichier du faux micro déjà lu
   const offsite = await forbidOffsiteRequests(context);
+  const opened = (await serverJournal(request)).length;
   await openReady(page, PLAIN);
   await useFakeMic(page, AUDIO);
+  // Après le rechargement qui isole la page, le navigateur redemande sw.js pour voir s'il a changé. Cette demande ne
+  // vient pas de l'app et peut suivre de peu « Prête » : elle est attendue ici, pour ne compter que la dictée.
+  await expect.poll(async () => (await serverJournal(request)).slice(opened).filter((entry) => entry.path.endsWith("/sw.js")).length).toBeGreaterThanOrEqual(2);
   const before = (await serverJournal(request)).length;
 
   // Act
@@ -132,7 +136,7 @@ test("une mise à jour publiée pendant que l'app est ouverte attend : la page r
   // (mutation qui doit faire échouer ce test : rappeler self.skipWaiting() sans condition dans app/sw.js)
   expect(await waitingState(page), "la nouvelle version attend la fermeture de l'app").toBe("installed");
   expect(await page.evaluate(() => (window as unknown as { controllerChanges: number }).controllerChanges), "la page a changé de service worker").toBe(0);
-  expect((await appCaches(page)).sort(), "le cache de la version ouverte est gardé").toEqual([installed, "oui-dire-app-%2Foui-dire%2F:version-suivante"].sort());
+  expect((await appCaches(page)).sort(), "le cache de la version ouverte est gardé").toEqual([installed, "oui-dire-tiny-app-%2Foui-dire-tiny%2F:version-suivante"].sort());
 });
 
 test("P-03 : une mise à jour en attente est signalée pendant un enregistrement, sans recharger ni l'interrompre", async ({ page, request }) => {
@@ -193,11 +197,11 @@ test("une mise à jour de l'app prend la main au lancement suivant, sans retél�
   // hors de la portée du service worker, pour ne pas retenir l'ancienne version pendant son remplacement
   const next = await context.newPage();
   await next.goto(new URL("/__test/journal", PLAIN).href);
-  await expect.poll(() => appCaches(next).catch(() => []), { timeout: 60_000 }).toEqual(["oui-dire-app-%2Foui-dire%2F:version-suivante"]);
+  await expect.poll(() => appCaches(next).catch(() => []), { timeout: 60_000 }).toEqual(["oui-dire-tiny-app-%2Foui-dire-tiny%2F:version-suivante"]);
   await openReady(next, PLAIN);
 
   // Assert : le cache de l'app est celui de la nouvelle version, et aucun fichier du modèle n'a été redemandé
-  expect(await appCaches(next)).toEqual(["oui-dire-app-%2Foui-dire%2F:version-suivante"]);
+  expect(await appCaches(next)).toEqual(["oui-dire-tiny-app-%2Foui-dire-tiny%2F:version-suivante"]);
   const served = (await serverJournal(request)).slice(before).map((entry) => entry.path);
   expect(served.filter((path) => path.includes("/models/")), "fichiers du modèle redemandés au serveur").toEqual([]);
   expect(served.some((path) => path.endsWith("/sw.js")), "le nouveau service worker a bien été lu").toBe(true);

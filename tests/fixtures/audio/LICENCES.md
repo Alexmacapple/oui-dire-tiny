@@ -22,6 +22,26 @@ Chaque fichier est en WAV PCM 16 bits, 16 kHz, mono. Modifications apportées au
 
 FLEURS indique le genre de la voix, pas l'identité du locuteur : rien ne garantit que les deux extraits d'homme, ou les deux extraits de femme, de `fr-deux-voix.wav` viennent de la même personne. Le fichier contient donc au moins deux voix distinctes, peut-être quatre.
 
+## Extraits des autres langues
+
+`langues/` contient un extrait par langue de transcription autre que le français, du même jeu **FLEURS** (CC BY 4.0), découpage `validation`, récupéré le 28 décembre 2026 par la même API. Chacun a reçu les mêmes modifications : conversion en PCM 16 bits, 0,5 s de silence en tête et 1,5 s après. `langues/references.json` donne pour chaque fichier sa configuration FLEURS, son `id`, sa durée et son texte de référence (`raw_transcription`).
+
+- `de.wav` : configuration `de_de`, `id` 1581.
+- `en.wav` : `en_us`, `id` 1548.
+- `ar.wav` : `ar_eg`, `id` 1619.
+- `zh.wav` : `cmn_hans_cn`, `id` 1605.
+- `ko.wav` : `ko_kr`, `id` 1616.
+- `el.wav` : `el_gr`, `id` 1560.
+- `ja.wav` : `ja_jp`, `id` 1607.
+- `nl.wav` : `nl_nl`, `id` 1542.
+- `pl.wav` : `pl_pl`, `id` 1657.
+- `pt.wav` : `pt_br`, `id` 1621.
+- `vi.wav` : `vi_vn`, `id` 1573.
+- `es.wav` : `es_419`, `id` 1551.
+- `it.wav` : `it_it`, `id` 1548.
+
+Le français est testé sur `fr-courte.wav`. Ces treize fichiers pèsent 4,3 Mo au total.
+
 ## Fichier vidéo
 
 `tests/fixtures/video/fr-courte.mp4` est `fr-courte.wav` (extrait FLEURS `id` 1652, CC BY 4.0) encodé en AAC à 64 kbit/s, accompagné d'une image noire de 64 × 64 pixels en H.264, par FFmpeg. Il sert au test d'import d'un fichier vidéo.

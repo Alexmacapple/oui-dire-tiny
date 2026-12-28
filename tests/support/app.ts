@@ -61,9 +61,9 @@ declare global {
  *   le vrai getUserMedia était rappelé, de façon intermittente, après le chargement du modèle) ;
  * - le contexte audio et sa source sont gardés dans window.fakeMicNodes, pour la même raison.
  */
-export async function useFakeMic(page: Page, file: string): Promise<void> {
+export async function useFakeMic(page: Page, file: string | Buffer): Promise<void> {
   // le fichier est passé depuis Node, sans requête : le faux micro marche aussi réseau coupé
-  const encoded = readFileSync(new URL(`../fixtures/audio/${file}`, import.meta.url)).toString("base64");
+  const encoded = (typeof file === "string" ? readFileSync(new URL(`../fixtures/audio/${file}`, import.meta.url)) : file).toString("base64");
   await page.evaluate((base64) => {
     const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
     MediaDevices.prototype.getUserMedia = async () => {
@@ -106,19 +106,28 @@ export async function forbidOffsiteRequests(context: BrowserContext): Promise<st
 }
 
 const CANARY = "https://temoin.hf.co/garde-reseau";
+const ENGINE_CANARY = "https://temoin-moteur.hf.co/";
 
 /**
- * Vérifie qu'aucune requête n'est sortie du poste, et que le garde n'était pas aveugle : la page émet une
- * requête témoin hors site, qui doit être la seule consignée. Constaté : dans WebKit, l'interception de
- * Playwright ne voit plus rien dès qu'un service worker contrôle la page. Les tests qui emploient ce garde
- * bloquent donc le service worker (test.use({ serviceWorkers: "block" })), et ce témoin le prouve à chaque fois.
- * Limites : le témoin part du fil principal, pas du worker du modèle (sa CSP, worker-src 'self', interdit un
- * worker témoin en blob:) ; et les appelants ne lancent ce contrôle qu'en Chromium. Le titre « aucune requête »
- * n'est donc prouvé que pour le fil principal, en Chromium.
+ * Vérifie qu'aucune requête n'est sortie du poste, et que le garde n'était pas aveugle : deux requêtes témoins hors
+ * site doivent être les seules consignées. La première part de la page. La seconde part d'un worker du moteur : le
+ * moteur tourne dans un worker, dont les requêtes ne passent pas par la page. Ce worker est ouvert pour l'occasion
+ * par le module du moteur lui-même (la CSP, worker-src 'self', interdit un worker témoin en blob:), et il demande un
+ * faux modèle de voix à l'hôte témoin, par le chemin de téléchargement des vrais modèles.
+ * Constaté : dans WebKit, l'interception de Playwright ne voit plus rien dès qu'un service worker contrôle la page.
+ * Les tests qui emploient ce garde bloquent donc le service worker (test.use({ serviceWorkers: "block" })), et ces
+ * témoins le prouvent à chaque fois.
  */
 export async function expectNoOffsiteRequests(page: Page, attempted: string[]): Promise<void> {
   await page.evaluate((url) => fetch(url).catch(() => undefined), CANARY);
-  expect(attempted, "seule la requête témoin doit avoir tenté de sortir du poste").toEqual([CANARY]);
+  const refused = await page.evaluate(async (dir) => {
+    const { openModels } = await import(new URL("js/engine/engine.js", document.baseURI).href);
+    const { host } = await openModels("worker");
+    const manifest = { files: { "garde-reseau": { size: 1, sha256: "0".repeat(64) } } };
+    return host.loadVoice({ dir, manifest, threads: 1 }).then(() => "chargé", (error: Error) => error.message);
+  }, ENGINE_CANARY);
+  expect(refused, "le faux modèle du témoin ne peut pas être chargé").toContain("temoin-moteur.hf.co est injoignable");
+  expect(attempted, "seules les deux requêtes témoins doivent avoir tenté de sortir du poste").toEqual([CANARY, `${ENGINE_CANARY}garde-reseau`]);
 }
 
 /** Attend que le modèle soit chargé : l'accueil dit « Prête. » (ou « Prête, hors connexion. »). */
@@ -138,6 +147,55 @@ export async function engine(page: Page): Promise<{ device: string; threads: num
     const { engineDevice, engineThreads, engineIsolated, engineSource } = document.documentElement.dataset;
     return { device: engineDevice ?? "", threads: Number(engineThreads), isolated: engineIsolated ?? "", source: engineSource ?? "" };
   });
+}
+
+/** Confie un fichier de référence au moteur, comme un énoncé du direct, sans passer par l'interface. */
+export async function recognize(page: Page, file: string, language: string): Promise<{ text: string; milliseconds: number }> {
+  const samples = wavSamples(readFileSync(new URL(`../fixtures/audio/${file}`, import.meta.url)));
+  return page.evaluate(async ([encoded, code]) => {
+    type Engine = { transcribeChunk(audio: Float32Array, options: { language: string }): Promise<{ text: string }> };
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const audio = Float32Array.from(new Int16Array(bytes.buffer), (sample) => sample / 32768);
+    const started = performance.now();
+    const { text } = await (globalThis as unknown as { ouiDire: { speech: Engine } }).ouiDire.speech.transcribeChunk(audio, { language: code });
+    return { text, milliseconds: performance.now() - started };
+  }, [samples.toString("base64"), language] as const);
+}
+
+/** Un passage du micro par le moteur : une relecture provisoire, ou la validation d'un énoncé (`final`). */
+export type ChunkCall = { final: boolean; seconds: number; text: string };
+
+/** Consigne chaque passage du micro par le moteur, pour distinguer ce qui a été relu de ce qui a été validé. */
+export async function watchChunks(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    type Engine = { transcribeChunk: (audio: Float32Array, options?: { timestamps?: boolean }) => Promise<{ text: string }> };
+    const { speech } = (globalThis as unknown as { ouiDire: { speech: Engine } }).ouiDire;
+    const chunk = speech.transcribeChunk.bind(speech);
+    const calls: { final: boolean; seconds: number; text: string }[] = [];
+    Object.assign(window, { chunkCalls: calls });
+    speech.transcribeChunk = async (audio, options) => {
+      const result = await chunk(audio, options);
+      calls.push({ final: options?.timestamps === true, seconds: audio.length / 16000, text: result.text });
+      return result;
+    };
+  });
+}
+
+/** Les passages consignés depuis watchChunks. */
+export async function chunkCalls(page: Page): Promise<ChunkCall[]> {
+  return page.evaluate(() => (window as unknown as { chunkCalls: { final: boolean; seconds: number; text: string }[] }).chunkCalls.slice());
+}
+
+/** Ce que le moteur a en mémoire et ce qu'il vient de reconnaître (src/engine/asr.ts, EngineState). */
+export async function engineState(page: Page): Promise<import("../../src/engine/asr.ts").EngineState> {
+  return page.evaluate(() => (globalThis as unknown as { ouiDire: { speech: { state(): Promise<import("../../src/engine/asr.ts").EngineState> } } }).ouiDire.speech.state());
+}
+
+/** Choisit la langue des prochaines séances dans les réglages, puis revient à l'accueil. */
+export async function chooseLanguage(page: Page, code: string): Promise<void> {
+  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByLabel("Langue des prochaines séances").selectOption(code);
+  await page.getByRole("link", { name: "Séances" }).click();
 }
 
 /** Démarre un enregistrement et attend le bandeau « Enregistrement en cours » ; un message d'erreur fait échouer. */
@@ -187,13 +245,20 @@ export async function publishAppVersion(request: APIRequestContext, version: str
   expect((await request.get(url.href)).ok()).toBe(true);
 }
 
+/** Fait répondre « introuvable » au serveur pour le fichier dont le chemin finit par `file` ("" : plus aucun). */
+export async function withholdFile(request: APIRequestContext, file: string): Promise<void> {
+  const url = new URL("/__test/introuvable", ISOLATED);
+  url.searchParams.set("fichier", file);
+  expect((await request.get(url.href)).ok()).toBe(true);
+}
+
 /** Les fiches de séance telles qu'elles sont dans le stockage de l'appareil (IndexedDB), sans passer par l'app. */
 export async function storedSessions(page: Page): Promise<import("../../src/sessions.ts").Session[]> {
   return page.evaluate(() => new Promise((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     // base absente : ne pas la créer vide en version 1 (l'app ne créerait plus ses magasins) ; échouer clairement
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => reject(new Error(`base oui-dire absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
     open.onsuccess = () => {
       const db = open.result;
       if (!db.objectStoreNames.contains("sessions")) {
@@ -214,10 +279,10 @@ export async function storedSessions(page: Page): Promise<import("../../src/sess
 /** Les secondes d'audio réellement présentes dans le stockage pour une séance (somme de ses tranches). */
 export async function storedAudioSeconds(page: Page, sessionId: string): Promise<number> {
   return page.evaluate((id) => new Promise<number>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     // base absente : ne pas la créer vide en version 1 (l'app ne créerait plus ses magasins) ; échouer clairement
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => reject(new Error(`base oui-dire absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
     open.onsuccess = () => {
       const db = open.result;
       const all = db.transaction("slices").objectStore("slices").getAll(IDBKeyRange.bound([id], [id, []]));
@@ -260,10 +325,10 @@ export async function slowEngine(page: Page, milliseconds: number): Promise<void
 /** Écrit une fiche de séance dans le stockage, sans passer par l'app (qui doit avoir été ouverte une fois). */
 export async function putStoredSession(page: Page, record: Record<string, unknown>): Promise<void> {
   await page.evaluate((value) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     // base absente : ne pas la créer vide en version 1 (l'app ne créerait plus ses magasins) ; échouer clairement
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => reject(new Error(`base oui-dire absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
     open.onsuccess = () => {
       const transaction = open.result.transaction("sessions", "readwrite");
       transaction.objectStore("sessions").put(value);
@@ -303,10 +368,10 @@ export async function outbox(page: Page): Promise<{ copied: string[]; shared: { 
 /** Écrit une tranche d'audio (du silence) dans le stockage, sans passer par l'app. */
 export async function putStoredSlice(page: Page, sessionId: string, pieceId: string, index: number, seconds: number): Promise<void> {
   await page.evaluate(([session, piece, rank, bytes]) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     // base absente : ne pas la créer vide en version 1 (l'app ne créerait plus ses magasins) ; échouer clairement
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => reject(new Error(`base oui-dire absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
     open.onsuccess = () => {
       const transaction = open.result.transaction("slices", "readwrite");
       transaction.objectStore("slices").put(new ArrayBuffer(bytes as number), [session, piece, rank]);
@@ -319,13 +384,41 @@ export async function putStoredSlice(page: Page, sessionId: string, pieceId: str
   }), [sessionId, pieceId, index, seconds * 32_000] as const);
 }
 
+/**
+ * Écrit l'audio d'un fichier WAV dans le stockage, par tranches de 5 s comme le fait l'enregistreur, sans passer
+ * par l'app. Rend ce que la fiche du morceau doit en dire.
+ */
+export async function putStoredAudio(page: Page, sessionId: string, pieceId: string, wav: Buffer): Promise<{ savedSeconds: number; slices: number }> {
+  const samples = wavSamples(wav);
+  const sliceBytes = 5 * 32_000;
+  const slices = Math.ceil(samples.length / sliceBytes);
+  await page.evaluate(([session, piece, encoded, size]) => new Promise<void>((resolve, reject) => {
+    const bytes = Uint8Array.from(atob(encoded as string), (char) => char.charCodeAt(0));
+    const open = indexedDB.open("oui-dire-tiny");
+    open.onupgradeneeded = () => open.transaction?.abort();
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onsuccess = () => {
+      const transaction = open.result.transaction("slices", "readwrite");
+      for (let at = 0, rank = 0; at < bytes.length; at += size as number, rank++) {
+        transaction.objectStore("slices").put(bytes.slice(at, at + (size as number)).buffer, [session, piece, rank]);
+      }
+      transaction.oncomplete = () => {
+        open.result.close();
+        resolve();
+      };
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }), [sessionId, pieceId, samples.toString("base64"), sliceBytes] as const);
+  return { savedSeconds: samples.length / 32_000, slices };
+}
+
 /** Le nombre de tranches d'audio présentes dans le stockage, toutes séances confondues. */
 export async function storedSliceCount(page: Page): Promise<number> {
   return page.evaluate(() => new Promise<number>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     // base absente : ne pas la créer vide en version 1 (l'app ne créerait plus ses magasins) ; échouer clairement
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => reject(new Error(`base oui-dire absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
+    open.onerror = () => reject(new Error(`base oui-dire-tiny absente (ouvrir l'app d'abord) ou illisible : ${open.error?.message}`));
     open.onsuccess = () => {
       const count = open.result.transaction("slices").objectStore("slices").count();
       count.onsuccess = () => {
@@ -353,12 +446,38 @@ export async function chooseImportFile(page: Page, file: string | { name: string
 
 /** Un fichier WAV fait d'un fichier de référence mis bout à bout plusieurs fois : un fichier « long » pour l'import. */
 export function repeatedWav(file: string, times: number): { name: string; mimeType: string; buffer: Buffer } {
-  const wav = readFileSync(new URL(`../fixtures/audio/${file}`, import.meta.url));
+  return { ...sequenceWav(Array.from({ length: times }, () => file)), name: `long-${file}` };
+}
+
+/** Un fichier de référence entier, ou sa partie entre `from` et `to` secondes. */
+export type Clip = string | { file: string; from: number; to: number };
+
+/**
+ * Un fichier WAV fait de fichiers de référence (ou de leurs parties) mis bout à bout, chacun suivi de `gapSeconds`
+ * de silence en plus du sien. Rend aussi où commence chaque fichier, en secondes.
+ */
+export function sequenceWav(files: Clip[], gapSeconds = 0): { name: string; mimeType: string; buffer: Buffer; starts: number[]; seconds: number } {
+  const gap = Buffer.alloc(Math.round(gapSeconds * 16000) * 2);
   // l'en-tête écrit ci-dessous est celui d'un WAV 16 kHz mono 16 bits : wavSamples refuse tout autre format
-  const samples = wavSamples(wav);
+  const samplesOf = (clip: Clip): Buffer => {
+    const samples = wavSamples(readFileSync(new URL(`../fixtures/audio/${typeof clip === "string" ? clip : clip.file}`, import.meta.url)));
+    return typeof clip === "string" ? samples : samples.subarray(Math.round(clip.from * 16000) * 2, Math.round(clip.to * 16000) * 2);
+  };
+  const parts = files.flatMap((clip) => [samplesOf(clip), gap]);
+  const starts: number[] = [];
+  let bytes = 0;
+  parts.forEach((part, index) => {
+    if (index % 2 === 0) starts.push(bytes / 32_000);
+    bytes += part.length;
+  });
+  return { name: `suite-${files.length}.wav`, mimeType: "audio/wav", buffer: wavFile(Buffer.concat(parts)), starts, seconds: bytes / 32_000 };
+}
+
+/** Un fichier WAV 16 kHz mono 16 bits fait de ces échantillons. */
+function wavFile(samples: Buffer): Buffer {
   const header = Buffer.alloc(44);
   header.write("RIFF", 0, "latin1");
-  header.writeUInt32LE(36 + samples.length * times, 4);
+  header.writeUInt32LE(36 + samples.length, 4);
   header.write("WAVEfmt ", 8, "latin1");
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20); // PCM
@@ -368,6 +487,6 @@ export function repeatedWav(file: string, times: number): { name: string; mimeTy
   header.writeUInt16LE(2, 32);
   header.writeUInt16LE(16, 34);
   header.write("data", 36, "latin1");
-  header.writeUInt32LE(samples.length * times, 40);
-  return { name: `long-${file}`, mimeType: "audio/wav", buffer: Buffer.concat([header, ...Array.from({ length: times }, () => samples)]) };
+  header.writeUInt32LE(samples.length, 40);
+  return Buffer.concat([header, samples]);
 }

@@ -78,7 +78,7 @@ export function readyStatus(cacheReady: boolean, modelKept: boolean | null): str
 
 // Ce témoin facultatif aide à distinguer une première ouverture d’une éviction du modèle.
 // Les séances et le modèle disposent de leur propre stockage.
-const MODEL_READY_KEY = "oui-dire:modele-pret";
+const MODEL_READY_KEY = "oui-dire-tiny:modele-pret";
 
 export function modelWasReady(): boolean {
   try {

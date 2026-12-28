@@ -15,7 +15,7 @@ const VERSION = "__VERSION__";
 const INTEGRITY = "__INTEGRITY__";
 
 const SCOPE = new URL("./", self.location.href);
-const CACHE_PREFIX = "oui-dire-app-" + encodeURIComponent(SCOPE.pathname) + ":";
+const CACHE_PREFIX = "oui-dire-tiny-app-" + encodeURIComponent(SCOPE.pathname) + ":";
 const CACHE = CACHE_PREFIX + VERSION;
 const files = new Map(Object.entries(INTEGRITY).map(([path, hash]) => [new URL(path, SCOPE).href, hash]));
 // Les empreintes empêchent une publication survenue entre-temps de mélanger deux versions.
@@ -64,7 +64,7 @@ self.addEventListener("activate", (event) => {
       if (name === CACHE) continue;
       try {
         if (name.startsWith(CACHE_PREFIX)) await caches.delete(name);
-        else if (/^oui-dire-app-[0-9a-f]{12}$/.test(name)) {
+        else if (/^oui-dire-tiny-app-[0-9a-f]{12}$/.test(name)) {
           const keys = await (await caches.open(name)).keys();
           if (keys.some(({ url }) => url === SCOPE.href + "index.html") &&
               keys.every(({ url }) => url.startsWith(SCOPE.href))) await caches.delete(name);
@@ -104,7 +104,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   // Seules les réponses du site passent par ici. Le modèle (Hugging Face, ou le miroir local en développement)
-  // est lu par fetch() en mode CORS : le navigateur s'en charge, sans faire passer 300 Mo par le service worker.
+  // est lu par fetch() en mode CORS : le navigateur s'en charge, sans faire passer 388 Mo par le service worker.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/models/")) return;
   if (request.cache === "only-if-cached" && request.mode !== "same-origin") return;

@@ -178,7 +178,7 @@ function show(view: ViewName, title: string, focus: boolean): void {
   stop.hidden = !live || !stopConfirm.hidden;
   dockHint.hidden = live;
   dockHint.textContent = speech ? HINT_READY : modelFailure ? modelFailureHint : view === "first" ? HINT_DOWNLOADING : HINT_LOADING;
-  document.title = `${title} - Ouï-dire`;
+  document.title = `${title} - Ouï-dire Tiny`;
   if (view !== "session") player.close();
   if (changed && focus) {
     window.scrollTo(0, 0);
@@ -824,7 +824,7 @@ element("backup-setting").hidden = typeof MediaRecorder === "undefined";
 element("backup-ios").hidden = platform !== "ios";
 element("backup-android").hidden = platform !== "android";
 if (platform === "ios") element("install-heading").textContent = "Continuer dans cet onglet";
-const backupKey = "oui-dire:secours";
+const backupKey = "oui-dire-tiny:secours";
 try {
   backupEnabled.checked = !element("backup-setting").hidden && localStorage.getItem(backupKey) === "1";
 } catch { /* réglage limité à cette page */ }
@@ -849,7 +849,7 @@ function renderInstallGuide(): void {
   element("install-ios").hidden = guide !== "ios";
   element("install-button").hidden = guide !== "android-button";
   element("install-android").hidden = guide !== "android-steps";
-  if (installedHere) element("install-done").textContent = "Ouï-dire est installée : l'ouvrir depuis son icône, sur l'écran d'accueil.";
+  if (installedHere) element("install-done").textContent = "Ouï-dire Tiny est installée : l'ouvrir depuis son icône, sur l'écran d'accueil.";
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -1125,14 +1125,14 @@ async function boot(): Promise<void> {
       bar.max = total;
       bar.value = got;
       element("download-caption").textContent = `${Math.floor((got / total) * 100)} % téléchargés.`;
-    });
+    }, chosenLanguage());
   } catch (error) {
     status.textContent = "Le modèle n'a pas pu être chargé.";
     const reason = error as Error;
     const message = reason.name === "IntegrityError"
       ? `Un fichier du modèle a été refusé : il ne correspond pas au manifeste (${reason.message}).`
       : reason.name === "QuotaExceededError"
-        ? "Le modèle n'a pas pu être enregistré : il n'y a plus assez de place sur ce téléphone. Libérez environ 400 Mo, puis réessayez."
+        ? "Le modèle n'a pas pu être enregistré : il n'y a plus assez de place sur ce téléphone. Libérez environ 500 Mo, puis réessayez."
         : firstLaunch
           ? `Le téléchargement du modèle s'est interrompu (${reason.message}). Vérifiez la connexion, puis réessayez : ce qui est déjà téléchargé est gardé.`
           : `Chargement impossible : ${reason.message}`;

@@ -2,13 +2,13 @@
 // 1fae56383b5d5eb9ac553cd78278004aaefd6445. Modifications pour Ouï-dire : retrait de la détection WebGPU,
 // du décodeur de comparaison et des mesures d'usage ; ajout du nombre de fils et de l'état d'isolation dans
 // ce que le chargement rapporte ; modèle de voix (loadVoice, embed) sur le modèle d'Earshot, moteur CPU seul ; loadVoice partage un
-// chargement en cours au lieu d'en lancer un second.
+// chargement en cours au lieu d'en lancer un second. Pour Ouï-dire Tiny : l'état du moteur de parole (speechState).
 //
 // Le modèle lui-même, exécuté là où ce module est chargé (le worker du modèle, ou la page à défaut de worker).
 // engine.ts est le côté page ; chaque méthode prend et rend des données simples ou des fonctions de rappel,
 // pour pouvoir être appelée par postMessage.
 import { Transcriber } from "./asr.ts";
-import type { ChunkOptions, LoadOptions, TimedSegment, TranscriberResult } from "./asr.ts";
+import type { ChunkOptions, EngineState, LoadOptions, TimedSegment, TranscriberResult } from "./asr.ts";
 import { VoiceModel } from "./speaker.ts";
 import type { VoiceLoadOptions } from "./speaker.ts";
 import type { Segment, TranscribeOptions } from "./types.ts";
@@ -17,7 +17,7 @@ import type { Segment, TranscribeOptions } from "./types.ts";
 export interface SpeechInfo {
   /** le moteur : toujours WebAssembly (CPU) */
   device: "wasm";
-  /** fils d'exécution d'ONNX Runtime */
+  /** fils d'exécution du moteur : ceux qui calculent vraiment */
   threads: number;
   /** si le contexte qui exécute le modèle est isolé (condition des fils multiples) */
   isolated: boolean;
@@ -60,6 +60,9 @@ export class ModelHost {
     this.speech = t;
     return { device: t.device, threads: t.threads, isolated, source: t.source, loadMs: t.loadMs, initMs: t.initMs };
   }
+
+  /** Ce que le moteur de parole a en mémoire et ce qu'il vient de faire. */
+  speechState(): EngineState { return this.speech!.state(); }
 
   /** Charge le modèle de voix (sans effet s'il l'est déjà : le premier chargement fait foi). */
   async loadVoice(o: VoiceLoadOptions): Promise<VoiceInfo> {

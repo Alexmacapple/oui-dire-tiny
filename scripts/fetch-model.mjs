@@ -50,6 +50,7 @@ for (const manifest of manifests) {
   mkdirSync(dir, { recursive: true });
   for (const [name, meta] of Object.entries(model.files)) {
     const path = new URL(name, dir);
+    mkdirSync(new URL(".", path), { recursive: true }); // un fichier peut être dans un sous-dossier du dépôt du modèle
     if (await conforms(path, meta)) {
       console.log(`ok       ${name}`);
       continue;

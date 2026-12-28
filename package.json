@@ -1,10 +1,11 @@
 {
-  "name": "oui-dire",
+  "name": "oui-dire-tiny",
   "private": true,
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "check": "tsc -p tsconfig.test.json",
+    "install-rust": "node scripts/install-rust.mjs",
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
     "fetch-model": "node scripts/fetch-model.mjs",

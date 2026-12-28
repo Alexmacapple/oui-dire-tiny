@@ -1,8 +1,8 @@
-// Serveur local de Ouï-dire, pour le développement et les tests. Il sert site/ sous /oui-dire/, comme
+// Serveur local de Ouï-dire Tiny, pour le développement et les tests. Il sert site/ sous /oui-dire-tiny/, comme
 // GitHub Pages, sur deux origines :
 //   - http://127.0.0.1:8791 avec les en-têtes COOP et COEP (page isolée, plusieurs fils) ;
 //   - http://127.0.0.1:8792 sans ces en-têtes, comme GitHub Pages (un seul fil, ou isolation par service worker).
-// Il sert aussi le miroir local du modèle (/oui-dire/models/) et les fichiers audio de référence (/test-audio/).
+// Il sert aussi le miroir local du modèle (/oui-dire-tiny/models/) et les fichiers audio de référence (/test-audio/).
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { ISOLATED_PORT, PLAIN_PORT } from "./ports.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const APP_PATH = "/oui-dire/";
+const APP_PATH = "/oui-dire-tiny/";
 export { ISOLATED_PORT, PLAIN_PORT };
 
 const TYPES = {
@@ -57,11 +57,14 @@ function resolve(pathname) {
   return null;
 }
 
-// Deux aides pour les tests, sous /__test/ (ce serveur n'est jamais publié) :
+// Trois aides pour les tests, sous /__test/ (ce serveur n'est jamais publié) :
 // - le journal des requêtes reçues, témoin du réseau quand un service worker contrôle la page ;
-// - une version de l'app à substituer dans sw.js, pour jouer une mise à jour.
+// - une version de l'app à substituer dans sw.js, pour jouer une mise à jour ;
+// - un fichier à rendre introuvable, pour jouer une panne que l'interception du navigateur ne voit pas (le script
+//   d'un worker ouvert par un autre worker).
 const journal = [];
 let publishedVersion = "";
+let withheld = "";
 
 function testEndpoint(url, res) {
   if (url.pathname === "/__test/journal") {
@@ -71,6 +74,11 @@ function testEndpoint(url, res) {
   if (url.pathname === "/__test/version-app") {
     publishedVersion = url.searchParams.get("v") ?? "";
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(publishedVersion);
+    return true;
+  }
+  if (url.pathname === "/__test/introuvable") {
+    withheld = url.searchParams.get("fichier") ?? "";
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(withheld);
     return true;
   }
   return false;
@@ -92,7 +100,7 @@ function handler(isolated) {
     // synchrone dans l'écouteur « request », qui arrêtait tout le serveur ; il donne maintenant un 404
     let stat;
     try { stat = file ? statSync(file, { throwIfNoEntry: false }) : undefined; } catch { /* droits, chemin invalide */ }
-    if (!file || !stat?.isFile()) {
+    if (!file || !stat?.isFile() || (withheld && pathname.endsWith(withheld))) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Introuvable");
       return;
     }

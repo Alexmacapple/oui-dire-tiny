@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-Object.defineProperty(globalThis, "location", { value: new URL("https://exemple.test/oui-dire/"), configurable: true });
+Object.defineProperty(globalThis, "location", { value: new URL("https://exemple.test/oui-dire-tiny/"), configurable: true });
 let stored: string | null = null;
 Object.defineProperty(globalThis, "localStorage", {
   value: { getItem: () => stored, setItem: (_key: string, value: string) => (stored = value) },

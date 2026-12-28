@@ -60,15 +60,19 @@ for (const { name, origin, isolated, multithread } of CASES) {
 
     expect(await page.evaluate(() => (window as unknown as { gpuTouched?: boolean }).gpuTouched ?? false), "navigator.gpu ne doit jamais être lu").toBe(false);
     expect(requested.filter((url) => /webgpu|jsep|asyncify|jspi/i.test(url)), "aucun fichier WebGPU ne doit être demandé").toEqual([]);
-    expect(requested.some((url) => url.endsWith("vendor/ort/ort-wasm-simd-threaded.wasm")), "le module WebAssembly vient du site").toBe(true);
-    expect(requested.filter((url) => url.includes("/models/nano-q4/")).length, "le modèle vient du miroir local").toBe(6);
+    const binaries = requested.filter((url) => url.endsWith(".wasm")).map((url) => url.slice(url.lastIndexOf("/vendor/")));
+    expect(binaries.length, "le module WebAssembly vient du site").toBeGreaterThan(0);
+    // le binaire à plusieurs fils en page isolée, celui à un fil sinon ; ONNX Runtime ne sert qu'aux locuteurs, masqués
+    expect(binaries.every((file) => (multithread ? /^\/vendor\/tinyasr\/tinyasr-mt(-relaxed)?\.wasm$/ : /^\/vendor\/tinyasr\/tinyasr(-relaxed)?\.wasm$/).test(file)), binaries.join(", ")).toBe(true);
+    expect(requested.filter((url) => url.includes("/models/tinyasr/")).length, "le modèle vient du miroir local").toBe(12);
     await expectNoOffsiteRequests(page, offsite);
   });
 }
 
 test("un fichier du modèle altéré est refusé", async ({ page }) => {
-  // Arrange : le miroir sert align.onnx avec un octet changé, à taille égale
-  await page.route("**/models/nano-q4/align.onnx", async (route) => {
+  // Arrange : le miroir sert ja.tzf.gz avec un octet changé, à taille égale ; ce fichier n'est pas celui de la
+  // langue chargée : tous les fichiers du modèle sont contrôlés, pas seulement celui qui sert tout de suite
+  await page.route("**/models/tinyasr/models/ja.tzf.gz", async (route) => {
     const response = await route.fetch();
     const body = await response.body();
     body[body.length >> 1] ^= 0xff;
@@ -80,7 +84,7 @@ test("un fichier du modèle altéré est refusé", async ({ page }) => {
 
   // Assert : le modèle n'est pas chargé et la dictée reste indisponible
   await expect(page.getByRole("alert")).toContainText("ne correspond pas au manifeste", { timeout: 120_000 });
-  await expect(page.getByRole("alert")).toContainText("align.onnx");
+  await expect(page.getByRole("alert")).toContainText("ja.tzf.gz");
   await expect(page.locator("#status")).toHaveText("Le modèle n'a pas pu être chargé.");
   await expect(page.getByRole("button", { name: "Démarrer l'enregistrement" })).toBeDisabled();
 });

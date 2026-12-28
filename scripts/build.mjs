@@ -1,10 +1,12 @@
-// Assemble le site statique dans site/ : la page et ses ressources (app/), le TypeScript compilé (site/js/)
-// et la variante WebAssembly seule d'ONNX Runtime Web, copiée de node_modules. Rien de site/ n'est versionné.
+// Assemble le site statique dans site/ : la page et ses ressources (app/), le TypeScript compilé (site/js/),
+// TinyASR compilé en WebAssembly depuis vendor/tinyasr (site/vendor/tinyasr/) et la variante WebAssembly seule
+// d'ONNX Runtime Web, copiée de node_modules. Rien de site/ n'est versionné.
 // Les fichiers du modèle n'y sont pas : hors développement, l'app les télécharge depuis Hugging Face.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { buildWasm } from "./build-wasm.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const at = (path) => `${root}${path}`;
@@ -22,7 +24,9 @@ for (const file of ORT_FILES) {
   if (!existsSync(source)) throw new Error(`${file} est absent d'onnxruntime-web : lancer npm ci`);
   cpSync(source, at(`site/vendor/ort/${file}`));
 }
+buildWasm(at("site/vendor/tinyasr"));
 cpSync(at("LICENSE"), at("site/LICENSE"));
+cpSync(at("LICENSES"), at("site/LICENSES"), { recursive: true });
 cpSync(at("NOTICE"), at("site/NOTICE"));
 
 // Le service worker reçoit la liste de tout ce que le site contient, et une version tirée du contenu : le

@@ -40,7 +40,7 @@ async function armStorageHold(page: Page): Promise<void> {
     IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore["put"]>) {
       const request = put.apply(this, args);
       const transaction = this.transaction;
-      if (!hold.engaged && this.name === "slices" && transaction.db.name === "oui-dire" && transaction.mode === "readwrite") {
+      if (!hold.engaged && this.name === "slices" && transaction.db.name === "oui-dire-tiny" && transaction.mode === "readwrite") {
         hold.engaged = true;
         hold.events.push("rétention");
         const keep = transaction.objectStore("slices");
@@ -87,7 +87,7 @@ async function queueTestWrite(page: Page, sessionId: string, kind: "delete" | "i
   await page.evaluate(([id, action]) => {
     const hold = (window as unknown as { storageHold: Hold }).storageHold;
     const done = new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open("oui-dire");
+      const open = indexedDB.open("oui-dire-tiny");
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
         const db = open.result;
@@ -120,7 +120,7 @@ async function queueTestWrite(page: Page, sessionId: string, kind: "delete" | "i
 /** Les tranches stockées d'un morceau (nombre), sans passer par l'app. */
 async function storedPieceSlices(page: Page, sessionId: string, pieceId: string): Promise<number> {
   return page.evaluate(([session, piece]) => new Promise<number>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const count = open.result.transaction("slices").objectStore("slices").count(IDBKeyRange.bound([session, piece, 0], [session, piece, Infinity]));
@@ -153,7 +153,7 @@ async function abandonedStop(page: Page): Promise<{ sessionId: string; pieceId: 
   await confirmStop(page);
   // l'arrêt abandonné : message, et verrou d'enregistrement rendu
   await expect(page.locator("#failure"), "l'arrêt est abandonné au bout de WRITES_TIMEOUT_MS").toContainText("La sauvegarde ne répond plus", { timeout: 120_000 });
-  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire:enregistrement").length ?? 0)).toBe(0);
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire-tiny:enregistrement").length ?? 0)).toBe(0);
   expect((await holdState(page)).late, "rien n'a été écrit pendant la rétention").toEqual([]);
   return { sessionId, pieceId, slicesBefore };
 }

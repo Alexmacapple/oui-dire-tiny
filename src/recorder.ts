@@ -16,7 +16,7 @@ import type { LiveSession, Speech } from "./transcription.ts";
 export const SLICE_SECONDS = 5;
 
 /** Le nom du verrou Web Locks tenu par l'onglet qui enregistre. */
-export const RECORDING_LOCK = "oui-dire:enregistrement";
+export const RECORDING_LOCK = "oui-dire-tiny:enregistrement";
 
 const VIEW_EVERY_MS = 250;
 

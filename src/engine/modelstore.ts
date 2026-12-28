@@ -3,12 +3,16 @@
 // - ajout du contrôle d'intégrité (taille et sha256 de chaque fichier téléchargé, contre le manifeste) ;
 // - téléchargement dans un tampon unique, délai d'inactivité, reprise par en-tête Range après une coupure ;
 // - purge des copies d'une révision précédente, abandon propre d'une écriture refusée ;
-// - retrait du choix des fichiers selon WebGPU, de l'inventaire multi-modèles et du modèle de voix.
+// - retrait du choix des fichiers selon WebGPU, de l'inventaire multi-modèles et du modèle de voix ;
+// - pour Ouï-dire Tiny : stockage sous un nom propre à l'app, et ensureStored, qui met un fichier sur l'appareil sans
+//   le garder en mémoire (les modèles des langues qui ne servent pas tout de suite).
 //
 // Les fichiers du modèle sur cet appareil : où ils sont stockés, et comment ils sont récupérés.
-// Pas d'ONNX Runtime ici, pour que la page puisse demander ce qui est stocké sans le charger.
+// Aucun moteur ici, pour que la page puisse demander ce qui est stocké sans en charger un.
 
-export const CACHE_NAME = "cohere-transcribe-web-v1";
+/** Le nom du stockage des modèles, dans l'OPFS comme dans la Cache API : propre à cette app, pour que Ouï-dire,
+ * servie par la même origine, garde les siens à part. */
+export const CACHE_NAME = "oui-dire-tiny-modeles-v1";
 
 /** Octets téléchargés jusqu'ici, et au total (0 si inconnu). */
 export type ProgressFn = (got: number, total: number) => void;
@@ -66,7 +70,7 @@ export async function pruneStore(keep: Set<string>, dirUrl: string) {
     for (const request of await cache.keys()) {
       const url = new URL(request.url);
       const hash = url.searchParams.get("v");
-      if (!hash) continue; // ancienne forme de clé : asr.ts la retire
+      if (!hash) continue; // pas une copie de modèle
       url.search = "";
       const name = storeName(url.href, hash);
       if (under(name, prefix) && !keep.has(name)) await cache.delete(request).catch(() => false);
@@ -82,24 +86,30 @@ export function under(name: string, prefix: string) {
   return false;
 }
 
+/** Où un fichier du modèle est stocké sur cet appareil, sans le lire ; null s'il n'y est pas. */
+async function stored(url: string, { sha256, size }: FileMeta, opfs: FileSystemDirectoryHandle | null, cache: Cache | null): Promise<"opfs" | "cache" | null> {
+  if (opfs) {
+    try {
+      const name = storeName(url, sha256);
+      const ok = await (await (await opfs.getFileHandle(name + ".ok")).getFile()).text();
+      if (ok === String(size) && (await (await opfs.getFileHandle(name)).getFile()).size === size) return "opfs";
+    } catch { /* pas stocké */ }
+  }
+  if (cache && (await cache.match(cacheKey(url, sha256)).catch(() => null))) return "cache";
+  return null;
+}
+
+async function openCache(): Promise<Cache | null> {
+  try { return await caches.open(CACHE_NAME); } catch { return null; /* pas de Cache API */ }
+}
+
 /** Les octets du modèle sous `dir` que cet appareil n'a pas encore (0 si tout est déjà stocké). */
 export async function modelDownload(dir: string, manifest: Manifest): Promise<number> {
   const opfs = await opfsDir();
-  let cache: Cache | null = null;
-  try { cache = await caches.open(CACHE_NAME); } catch { /* pas de Cache API */ }
+  const cache = await openCache();
   let bytes = 0;
-  for (const [f, { sha256, size }] of Object.entries(manifest.files)) {
-    const url = `${dir}${f}`;
-    let here = false;
-    if (opfs) {
-      try {
-        const name = storeName(url, sha256);
-        const ok = await (await (await opfs.getFileHandle(name + ".ok")).getFile()).text();
-        here = ok === String(size) && (await (await opfs.getFileHandle(name)).getFile()).size === size;
-      } catch { /* pas stocké */ }
-    }
-    if (!here && cache) here = !!(await cache.match(cacheKey(url, sha256)).catch(() => null));
-    if (!here) bytes += size;
+  for (const [f, meta] of Object.entries(manifest.files)) {
+    if (!(await stored(`${dir}${f}`, meta, opfs, cache))) bytes += meta.size;
   }
   return bytes;
 }
@@ -111,7 +121,7 @@ async function opfsDir() {
 }
 
 /** Relit une copie de l'OPFS sur sa seule taille, sans sha256 : la copie a été vérifiée avant d'être écrite, et
- * re-hacher 308 Mo à chaque ouverture coûterait cher sur un téléphone. Un code de même origine qui la remplacerait
+ * re-hacher des dizaines de mégaoctets à chaque ouverture coûterait cher sur un téléphone. Un code de même origine qui la remplacerait
  * pourrait aussi bien remplacer les scripts de l'app dans le cache du service worker : seule une origine dédiée
  * fermerait ce risque. */
 async function opfsRead(dir: FileSystemDirectoryHandle, name: string, size: number): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -292,4 +302,17 @@ export async function fetchCached(url: string, meta: FileMeta, onProgress?: Prog
     try { await cache?.put(key, new Response(buf)); } catch { /* quota : le fichier sert quand même, sans être gardé */ }
   }
   return { buf, source: "network" };
+}
+
+/**
+ * Met un fichier du modèle sur l'appareil sans le garder en mémoire : déjà stocké, il n'est pas lu ; sinon il est
+ * téléchargé, vérifié puis stocké, comme par fetchCached. Rend d'où il vient.
+ */
+export async function ensureStored(url: string, meta: FileMeta, onProgress?: ProgressFn, stallMs = STALL_MS): Promise<StoreSource> {
+  const here = await stored(url, meta, await opfsDir(), await openCache());
+  if (here) {
+    onProgress?.(meta.size, meta.size);
+    return here;
+  }
+  return (await fetchCached(url, meta, onProgress, stallMs)).source;
 }

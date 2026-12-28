@@ -160,7 +160,7 @@ test("#20 : la page de diagnostic charge le moteur sans attendre la lecture du j
     const gate = new Promise<void>((resolve) => (release = resolve));
     Object.assign(window, { releaseJournal: () => release() });
     IDBFactory.prototype.open = function (this: IDBFactory, name: string, version?: number) {
-      if (name !== "oui-dire") return open.call(this, name, version);
+      if (name !== "oui-dire-tiny") return open.call(this, name, version);
       const held = {} as Record<string, unknown>;
       void gate.then(() => {
         const request = open.call(this, name, version);
@@ -224,7 +224,7 @@ for (const mode of ["illisible", "verrou global"]) {
         audioDeleted: false, transcribedSeconds: 0, slices: 0, segments: [], trace }],
     });
     if (mode === "verrou global") await page.addInitScript(() => {
-      Object.assign(navigator.locks, { query: async () => ({ held: [{ name: "oui-dire:enregistrement" }] }) });
+      Object.assign(navigator.locks, { query: async () => ({ held: [{ name: "oui-dire-tiny:enregistrement" }] }) });
     });
     await page.goto(ISOLATED + "diagnostic.html");
     await expect(page.locator("#trace-report")).toHaveValue(mode === "illisible" ? /journal illisible/i : /enregistrement inconnu/i, { timeout: 3000 });

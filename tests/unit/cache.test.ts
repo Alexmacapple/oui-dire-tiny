@@ -27,9 +27,9 @@ function worker(unavailable = false, active = false) {
         return { addAll: async () => { steps.push("cache prêt"); }, match: async () => undefined, keys: async () => [new Request(base + "index.html")] };
       },
       keys: async () => [
-        "oui-dire-app-%2Fapp%2F:__VERSION__", "oui-dire-app-%2Fapp%2F:ancienne",
-        "oui-dire-app-%2Failleurs%2F:ancienne", "modele",
-        "oui-dire-app-000000000001", "oui-dire-app-000000000002",
+        "oui-dire-tiny-app-%2Fapp%2F:__VERSION__", "oui-dire-tiny-app-%2Fapp%2F:ancienne",
+        "oui-dire-tiny-app-%2Failleurs%2F:ancienne", "modele",
+        "oui-dire-tiny-app-000000000001", "oui-dire-tiny-app-000000000002",
       ],
       delete: async (name: string) => removed.push(name),
     },
@@ -72,5 +72,5 @@ test("une ressource absente exige son empreinte en accès direct, même avec par
 test("l’activation préserve les caches des autres installations et le modèle", async () => {
   const app = worker();
   await app.activate();
-  assert.deepEqual(app.removed, ["oui-dire-app-%2Fapp%2F:ancienne", "oui-dire-app-000000000001"]);
+  assert.deepEqual(app.removed, ["oui-dire-tiny-app-%2Fapp%2F:ancienne", "oui-dire-tiny-app-000000000001"]);
 });

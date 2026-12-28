@@ -5,7 +5,7 @@ import { APP_BASE } from "./config.ts";
 /** Ce que rend ensureIsolation : la page est isolée, elle va se recharger pour le devenir, ou elle ne le sera pas. */
 export type IsolationOutcome = "isolated" | "reloading" | "single-thread";
 
-const RELOAD_MARK = "oui-dire:isolation-reload";
+const RELOAD_MARK = "oui-dire-tiny:isolation-reload";
 // À sa première installation, le service worker met toute l'app en cache (environ 16 Mo) avant de prendre la main.
 const CONTROL_TIMEOUT_MS = 60_000;
 const IDLE_TIMEOUT_MS = 3000;

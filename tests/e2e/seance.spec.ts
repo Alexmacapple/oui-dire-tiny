@@ -227,7 +227,7 @@ test("à l'arrêt avec un arriéré, la progression s'affiche et le texte se com
 /** Écrit une fiche brute dans le stockage, comme l'aurait fait une autre version de l'app. */
 async function putRawSession(page: Page, record: Record<string, unknown>): Promise<void> {
   await page.evaluate((value) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const transaction = open.result.transaction("sessions", "readwrite");

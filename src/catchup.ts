@@ -9,7 +9,7 @@ import { transcribeFile } from "./transcription.ts";
 import type { Speech, TimedSegment } from "./transcription.ts";
 
 /** Le verrou Web Locks tenu par l'onglet qui rattrape l'arriéré d'une séance. */
-const catchUpLock = (sessionId: string) => `oui-dire:rattrapage:${sessionId}`;
+const catchUpLock = (sessionId: string) => `oui-dire-tiny:rattrapage:${sessionId}`;
 
 /**
  * Marque « interrompus » les morceaux restés « en cours » alors que personne n'enregistre : l'onglet qui les
@@ -42,7 +42,7 @@ const ENERGY_WINDOW = 1600; // 0,1 s
 
 /**
  * Un moteur qui ne rend plus rien pendant ce délai (worker figé sans erreur) fait échouer le rattrapage : même délai
- * que STOP_TIMEOUT_MS à l'arrêt. Le moteur rend un énoncé par 35 s d'audio au plus, bien plus vite que ce délai.
+ * que STOP_TIMEOUT_MS à l'arrêt. Le moteur rend un segment par phrase, de 20 s de parole au plus, bien plus vite que ce délai.
  */
 export const CATCH_UP_SILENCE_MS = 120_000;
 const ENGINE_SILENT = "la transcription ne répond plus depuis deux minutes ; fermez complètement l'app, puis rouvrez-la pour relancer le moteur";
@@ -71,7 +71,7 @@ function watched<T>(work: (alive: () => boolean, pause: () => void) => Promise<T
 }
 
 /**
- * Le moteur rend un segment par tranche de 35 s, sans pause entre eux : coupé aux silences d'au moins
+ * Le moteur rend un segment par phrase, qui peut contenir une pause : coupé aux silences d'au moins
  * PARAGRAPH_PAUSE_SECONDS entre ses mots horodatés, le texte rattrapé se lit en paragraphes comme le texte en direct.
  * Si les mots ne correspondent pas un à un au texte (langue sans espaces, alignement en échec), le segment reste entier.
  */

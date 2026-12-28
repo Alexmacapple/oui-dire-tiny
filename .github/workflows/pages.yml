@@ -1,5 +1,7 @@
-# Publie Ouï-dire sur GitHub Pages à chaque push sur main : vérification des types, tests unitaires, build du
-# TypeScript, puis publication du dossier site/. Aucun fichier compilé n'est versionné : tout est construit ici.
+# Publie Ouï-dire Tiny sur GitHub Pages à chaque push sur main : vérification des types, tests unitaires,
+# installation de la chaîne Rust du projet, build du TypeScript et des binaires WebAssembly de TinyASR (compilés
+# depuis vendor/tinyasr/), puis publication du dossier site/. Aucun fichier compilé n'est versionné : tout est
+# construit ici.
 # Les tests de bout en bout (Playwright) ne tournent pas ici : ils se lancent en local par « npm test ».
 name: pages
 
@@ -29,6 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run test:unit
+      - run: npm run install-rust
       - run: npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

@@ -27,7 +27,7 @@ test("B-002 : l'app se charge et enregistre sans violation de CSP ; un fetch ver
   await watchViolations(page);
   await page.goto(ISOLATED);
   await expectReady(page);
-  expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toContain("connect-src 'self' https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co;");
+  expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toContain("connect-src 'self' https://huggingface.co/TelegramMessenger/TinyASR/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co;");
 
   // l'enregistrement charge le worklet audio depuis un blob : la CSP doit le laisser passer
   await useFakeMic(page, "fr-courte.wav");
@@ -75,7 +75,7 @@ test("BP-03 : affichée dans le cadre d'un autre site, l'app ne démarre pas et 
 
   // Assert : un lien pour ouvrir l'app hors du cadre, et rien de l'app
   const frame = page.frameLocator("iframe");
-  const link = frame.getByRole("link", { name: "Ouvrir Ouï-dire directement" });
+  const link = frame.getByRole("link", { name: "Ouvrir Ouï-dire Tiny directement" });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", ISOLATED);
   await expect(link).toHaveAttribute("target", "_blank");

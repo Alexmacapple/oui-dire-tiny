@@ -1,5 +1,6 @@
 // Taux d'erreur sur les mots (WER) entre un texte de référence et une transcription.
 // WER = (substitutions + oublis + ajouts) / nombre de mots de la référence, par distance d'édition sur les mots.
+// Pour une écriture sans espaces entre les mots (chinois, japonais), le même taux se compte par caractère (CER).
 
 /** Les mots d'un texte, normalisés : minuscules, sans ponctuation ; l'apostrophe et le trait d'union séparent. */
 export function words(text: string): string[] {
@@ -12,11 +13,23 @@ export function words(text: string): string[] {
     .filter((word) => word.length > 0);
 }
 
+/** Les caractères d'un texte, normalisés : minuscules, sans ponctuation ni espaces. */
+export function characters(text: string): string[] {
+  return [...text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")];
+}
+
 /** Le taux d'erreur sur les mots de `hypothesis` par rapport à `reference` (0 = identique, 1 = tout faux). */
 export function wer(reference: string, hypothesis: string): number {
-  const expected = words(reference);
-  const actual = words(hypothesis);
-  if (expected.length === 0) throw new Error("référence vide : le WER n'est pas défini");
+  return errorRate(words(reference), words(hypothesis), "WER");
+}
+
+/** Le taux d'erreur sur les caractères de `hypothesis` par rapport à `reference`. */
+export function cer(reference: string, hypothesis: string): number {
+  return errorRate(characters(reference), characters(hypothesis), "CER");
+}
+
+function errorRate(expected: string[], actual: string[], name: string): number {
+  if (expected.length === 0) throw new Error(`référence vide : le ${name} n'est pas défini`);
   // distance d'édition, une ligne à la fois
   let previous = Array.from({ length: actual.length + 1 }, (_, column) => column);
   for (let row = 1; row <= expected.length; row++) {

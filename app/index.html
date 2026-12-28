@@ -8,15 +8,15 @@
        Le worker du modèle (où se fait d'ordinaire le téléchargement) prend selon CSP3 la politique de sa propre réponse,
        que GitHub Pages n'envoie pas : cette balise ne le couvre pas, seulement le repli du modèle sur la page.
        blob: dans script-src : le processeur audio du micro (src/engine/live.ts) est chargé depuis un blob. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; connect-src 'self' https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; connect-src 'self' https://huggingface.co/TelegramMessenger/TinyASR/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Séances - Ouï-dire</title>
+  <title>Séances - Ouï-dire Tiny</title>
   <meta name="description" content="Transcription de réunions sur le téléphone, sur l'appareil et hors connexion.">
   <meta name="theme-color" content="#0f4a38">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icone-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icone-apple-180.png">
-  <meta name="apple-mobile-web-app-title" content="Ouï-dire">
+  <meta name="apple-mobile-web-app-title" content="Ouï-dire Tiny">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -29,7 +29,7 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
         Séances
       </a>
-      <a class="wordmark" id="nav-home" href="#">Ouï-dire</a>
+      <a class="wordmark" id="nav-home" href="#">Ouï-dire Tiny</a>
       <p class="app-header__state" id="header-state" hidden>Première ouverture</p>
       <a id="nav-settings" href="#reglages">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
@@ -54,13 +54,13 @@
     <!-- issue #17 : sur ordinateur, l'app reste utilisable ; src/main.ts écrit l'adresse de l'app -->
     <p class="desktop-note" id="desktop-note" hidden>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/></svg>
-      <span>Ouï-dire est pensée pour le téléphone : y ouvrir <a id="desktop-address" href="./">cette adresse</a>, puis l'ajouter à l'écran d'accueil.</span>
+      <span>Ouï-dire Tiny est pensée pour le téléphone : y ouvrir <a id="desktop-address" href="./">cette adresse</a>, puis l'ajouter à l'écran d'accueil.</span>
     </p>
     <!-- issue #17 : onglet de téléphone déjà utilisé, à l'accueil et au premier lancement ; src/main.ts y déplace le guide d'installation (#install-guide) -->
     <div class="notice" id="install-banner" hidden>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
       <div>
-        <p><strong id="install-heading">Ouï-dire est disponible depuis l’écran d’accueil.</strong></p>
+        <p><strong id="install-heading">Ouï-dire Tiny est disponible depuis l’écran d’accueil.</strong></p>
         <p>Sur iPhone, l'app installée a son propre stockage : elle ne verra pas les séances de cet onglet. Partager d'abord le texte de celles à garder.</p>
         <details class="install-details">
           <summary>Ajouter à l'écran d'accueil</summary>
@@ -71,8 +71,8 @@
 
     <!-- issue #17 : onglet de téléphone neuf ; rien n'est téléchargé tant que ce choix n'est pas fait -->
     <section id="view-install" hidden>
-      <h1 tabindex="-1">Ajouter Ouï-dire à l'écran d'accueil</h1>
-      <p>À la première ouverture, l’app télécharge le modèle de transcription (<span class="figures">308</span>&nbsp;Mo). Dans cet onglet, rien n'est encore téléchargé.</p>
+      <h1 tabindex="-1">Ajouter Ouï-dire Tiny à l'écran d'accueil</h1>
+      <p>À la première ouverture, l’app télécharge le modèle de transcription (<span class="figures">388</span>&nbsp;Mo). Dans cet onglet, rien n'est encore téléchargé.</p>
       <div id="install-guide-home">
         <div class="install-guide" id="install-guide">
           <ol class="steps install-steps" id="install-ios" hidden>
@@ -90,13 +90,13 @@
             </li>
             <li>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/></svg>
-              <span>Ouvrir Ouï-dire depuis son icône, en Wi-Fi.</span>
+              <span>Ouvrir Ouï-dire Tiny depuis son icône, en Wi-Fi.</span>
             </li>
           </ol>
           <p id="install-safari" hidden>Sur iPhone, changer d’app peut couper le micro. Pour tester la prise de son en arrière-plan, rester dans un onglet Safari et activer la copie de secours dans Réglages.</p>
           <button type="button" class="button button--primary install-button" id="install-button" hidden>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>
-            Installer Ouï-dire
+            Installer Ouï-dire Tiny
           </button>
           <ol class="steps install-steps" id="install-android" tabindex="-1" hidden>
             <li>
@@ -109,7 +109,7 @@
             </li>
             <li>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/></svg>
-              <span>Ouvrir Ouï-dire depuis son icône, en Wi-Fi.</span>
+              <span>Ouvrir Ouï-dire Tiny depuis son icône, en Wi-Fi.</span>
             </li>
           </ol>
           <p class="install-done" id="install-done" role="status" tabindex="-1"></p>
@@ -124,7 +124,7 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18L12 4zM12 10v5M12 17.5v.5"/></svg>
         <div><p>Le modèle de transcription n'est plus sur ce téléphone : le navigateur a effacé des données de l'app, ce qu'il fait quand la place manque ou quand l'app reste longtemps inutilisée. Il est téléchargé de nouveau.</p></div>
       </div>
-      <p class="download-figure"><span class="figures" id="first-size">308 Mo</span> <span>à télécharger</span></p>
+      <p class="download-figure"><span class="figures" id="first-size">388 Mo</span> <span>à télécharger</span></p>
       <label for="download" id="download-label">Modèle de transcription</label>
       <progress id="download" max="1" value="0"></progress>
       <p class="clock-caption" id="download-caption" role="status"></p>
@@ -134,7 +134,7 @@
       </p>
       <p id="first-awake" hidden></p>
       <button type="button" id="retry" hidden>Réessayer le téléchargement</button>
-      <p>Une fois le modèle chargé, Ouï-dire transcrit la parole sur ce téléphone, sans réseau. Si le modèle est effacé, il faudra le télécharger à nouveau.</p>
+      <p>Une fois le modèle chargé, Ouï-dire Tiny transcrit la parole sur ce téléphone, sans réseau. Si le modèle est effacé, il faudra le télécharger à nouveau.</p>
       <ul class="steps">
         <li>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 19.5v.5"/></svg>
@@ -164,7 +164,7 @@
         <div>
           <p><strong>Hors connexion, l'app ne s'ouvrira pas.</strong></p>
           <p>Le modèle n'a pas pu être conservé sur ce téléphone, faute de place ou parce que le navigateur refuse le stockage : elle devra le télécharger de nouveau à la prochaine ouverture et ne s'ouvrira pas hors connexion.</p>
-          <p>Libérer environ 400 Mo, puis rouvrir l'app.</p>
+          <p>Libérer environ 500 Mo, puis rouvrir l'app.</p>
         </div>
       </div>
       <div class="notice" id="storage-notice" hidden>
@@ -350,23 +350,27 @@
 
     <section id="view-about" hidden>
       <h1 tabindex="-1">À propos</h1>
-      <p>Ouï-dire transcrit des réunions en texte, sur ce téléphone, sans connexion.</p>
+      <p>Ouï-dire Tiny transcrit des réunions en texte, sur ce téléphone, sans connexion.</p>
       <h2>Rien ne quitte ce téléphone</h2>
       <p>L'audio et le texte restent sur cet appareil. L'app ne les envoie nulle part, ne mesure pas l'usage et n'a pas de compte. Le texte ne sort que par vos gestes : « Copier » ou « Partager le texte ». Le réseau ne sert qu'à télécharger l'app et son modèle.</p>
       <h2>Mentions</h2>
       <dl class="facts" id="credits">
+        <dt>TinyASR</dt>
+        <dd>Telegram, licence GPL-3.0-or-later. Le moteur et les modèles de transcription, exécutés sur le processeur du téléphone. Ses modèles ont été entraînés surtout sur YODAS v3 (ESPnet, CC BY 3.0).</dd>
+        <dt>Silero VAD</dt>
+        <dd>Silero Team, licence MIT. Le modèle qui repère la parole dans le son, employé par TinyASR.</dd>
         <dt>Earshot</dt>
-        <dd>Robert Wittams, licence Apache-2.0. Le moteur de transcription de Ouï-dire en est repris et adapté.</dd>
-        <dt>Cohere Transcribe 2</dt>
-        <dd>Cohere, licence Apache-2.0. Le modèle de transcription (version Nano, convertie pour le navigateur par Robert Wittams).</dd>
+        <dd>Robert Wittams, licence Apache-2.0. Le reste du moteur de Ouï-dire Tiny en est repris et adapté.</dd>
         <dt>WeSpeaker</dt>
         <dd id="credit-wespeaker">Projet WeSpeaker, licence CC BY 4.0.</dd>
         <dt>ONNX Runtime Web</dt>
-        <dd>Microsoft, licence MIT. Il exécute les modèles sur le processeur du téléphone.</dd>
+        <dd>Microsoft, licence MIT. Il exécute le modèle WeSpeaker sur le processeur du téléphone.</dd>
+        <dt>FLEURS</dt>
+        <dd>Google, licence CC BY 4.0. L'extrait de parole que transcrit la page de diagnostic.</dd>
         <dt>Barlow Condensed</dt>
         <dd>The Barlow Project Authors, licence SIL Open Font License 1.1. La police des chiffres et du nom de l'app.</dd>
       </dl>
-      <p>Ouï-dire est distribuée sous licence Apache-2.0.</p>
+      <p>Ouï-dire Tiny est distribuée sous licence GPL-3.0-or-later. Son <a href="https://github.com/Alexmacapple/oui-dire-tiny">code source</a>, celui de TinyASR compris, est public.</p>
     </section>
   </main>
 

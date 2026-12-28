@@ -7,7 +7,10 @@ import { LiveSession } from "./engine/live.ts";
 import type { LiveOptions } from "./engine/live.ts";
 import { modelDownload } from "./engine/modelstore.ts";
 import type { ProgressFn } from "./engine/modelstore.ts";
-import type { TimedSegment } from "./engine/asr.ts";
+import type { LanguageModel, TimedSegment } from "./engine/asr.ts";
+
+/** La description du modèle de parole : ses fichiers, celui de la détection de parole, et celui de chaque langue. */
+type SpeechDescription = ModelDescription & { vad: string; languages: Record<string, LanguageModel> };
 
 export type { SpeechInfo, VoiceInfo } from "./engine/engine.ts";
 export { Speakers, labelSpeakers } from "./engine/speakers.ts";
@@ -18,7 +21,7 @@ export { IntegrityError } from "./engine/modelstore.ts";
 export { LiveSession, Speech, Voice };
 
 /** Lit une description du modèle ; une réponse d'erreur (404, portail captif) est une erreur qui nomme le fichier. */
-async function fetchDescription(name: string): Promise<ModelDescription> {
+async function fetchDescription<T extends ModelDescription = ModelDescription>(name: string): Promise<T> {
   const res = await fetch(`${APP_BASE}assets/${name}`);
   if (!res.ok) throw new Error(`description du modèle illisible : ${name} (HTTP ${res.status})`);
   return res.json();
@@ -34,9 +37,10 @@ export async function modelStatus(): Promise<{ missingBytes: number; totalBytes:
   return { missingBytes: await modelDownload(modelDir(model), { files: model.files }), totalBytes };
 }
 
-/** Charge le modèle : depuis le stockage de l'appareil s'il y est, sinon par téléchargement vérifié. */
-export async function loadModel(onProgress?: ProgressFn): Promise<Speech> {
-  const model = await fetchDescription("model.json");
+/** Charge le modèle : depuis le stockage de l'appareil s'il y est, sinon par téléchargement vérifié. Les fichiers
+ * de toutes les langues sont mis sur l'appareil ; seul celui de `language` est chargé en mémoire. */
+export async function loadModel(onProgress?: ProgressFn, language = DEFAULT_LANGUAGE): Promise<Speech> {
+  const model = await fetchDescription<SpeechDescription>("model.json");
   const models = await openModels();
   return Speech.load(models, {
     base: APP_BASE,
@@ -44,6 +48,9 @@ export async function loadModel(onProgress?: ProgressFn): Promise<Speech> {
     manifest: { files: model.files },
     threads: requestedThreads(),
     onProgress,
+    vad: model.vad,
+    languages: model.languages,
+    language,
   });
 }
 

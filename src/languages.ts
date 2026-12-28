@@ -1,6 +1,5 @@
-// Les langues que le modèle Cohere Transcribe sait transcrire, et celle que l'utilisateur a choisie.
-// La liste des quatorze langues est celle que documente Earshot pour ce modèle
-// (docs/research/translation-models.md au commit 1fae56383b5d5eb9ac553cd78278004aaefd6445).
+// Les langues que l'app transcrit, et celle que l'utilisateur a choisie. Ce sont les quatorze langues d'Ouï-dire
+// (celles du modèle Cohere Transcribe) ; app/assets/model.json dit quel modèle de TinyASR sert à chacune.
 import { DEFAULT_LANGUAGE } from "./transcription.ts";
 
 /** Code de langue du modèle vers son nom en français, dans l'ordre alphabétique des noms. */
@@ -21,7 +20,7 @@ export const LANGUAGES: Record<string, string> = {
   vi: "Vietnamien",
 };
 
-const STORAGE_KEY = "oui-dire:langue";
+const STORAGE_KEY = "oui-dire-tiny:langue";
 
 /** Une langue du modèle, et non une clé héritée du prototype (constructor, toString…). */
 const known = (code: string): boolean => Object.hasOwn(LANGUAGES, code);

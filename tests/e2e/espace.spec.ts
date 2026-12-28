@@ -72,7 +72,7 @@ test("l'accueil affiche l'espace occupé, au total et par séance", async ({ pag
 test("supprimer l'audio d'un morceau dont une partie n'est pas transcrite affiche un avertissement", async ({ page }) => {
   // Arrange : 60 s sauvegardées, 20 s transcrites, et une transcription du reste qui ne peut pas démarrer ici
   // (son verrou est tenu, comme par un autre onglet) : l'arriéré dure le temps du test
-  await page.addInitScript(() => void navigator.locks.request("oui-dire:rattrapage:reunion", () => new Promise(() => {})));
+  await page.addInitScript(() => void navigator.locks.request("oui-dire-tiny:rattrapage:reunion", () => new Promise(() => {})));
   await openStoredMeeting(page, { transcribedSeconds: 20 });
   await expect(page.locator("#session-catch-up-text")).toContainText("en cours de transcription dans un autre onglet");
 
@@ -314,7 +314,7 @@ test("une suppression conserve le verrou de prise pendant la transaction", async
   await page.locator("#delete-yes").click();
   await expect.poll(() => storedSliceCount(page)).toBe(0);
   const locks = await page.evaluate(async () => await Reflect.get(window, "locksAtDeletion"));
-  expect(locks.held).toEqual(expect.arrayContaining([expect.objectContaining({ name: "oui-dire:enregistrement" })]));
+  expect(locks.held).toEqual(expect.arrayContaining([expect.objectContaining({ name: "oui-dire-tiny:enregistrement" })]));
   await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.length)).toBe(0);
 });
 

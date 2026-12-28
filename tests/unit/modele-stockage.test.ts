@@ -97,7 +97,7 @@ function fakeCaches(urls: string[] = []) {
 beforeEach(() => {
   for (const key of ["fetch", "location", "caches"]) saved[key] = Object.getOwnPropertyDescriptor(globalThis, key);
   saved.storage = Object.getOwnPropertyDescriptor(navigator, "storage");
-  Object.defineProperty(globalThis, "location", { configurable: true, value: { href: "http://127.0.0.1:8792/oui-dire/" } });
+  Object.defineProperty(globalThis, "location", { configurable: true, value: { href: "http://127.0.0.1:8792/oui-dire-tiny/" } });
   Object.defineProperty(navigator, "storage", { configurable: true, value: undefined }); // pas d'OPFS par défaut
   Object.defineProperty(globalThis, "caches", { configurable: true, value: undefined }); // ni de Cache API
   requests = [];

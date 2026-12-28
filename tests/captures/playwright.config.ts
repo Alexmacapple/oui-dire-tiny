@@ -3,6 +3,8 @@
 //   npx playwright test -c tests/captures/playwright.config.ts
 import { defineConfig, devices } from "@playwright/test";
 
+const PORT = Number(process.env.CAPTURES_PORT ?? 8891);
+
 export default defineConfig({
   testDir: ".",
   workers: 1,
@@ -12,8 +14,8 @@ export default defineConfig({
   reporter: [["list"]],
   outputDir: "../../test-results/captures",
   webServer: {
-    command: "OUI_DIRE_PORT_ISOLE=8891 OUI_DIRE_PORT_SIMPLE=8892 node scripts/serve.mjs",
-    url: "http://127.0.0.1:8891/oui-dire/",
+    command: `OUI_DIRE_PORT_ISOLE=${PORT} OUI_DIRE_PORT_SIMPLE=${PORT + 1} node scripts/serve.mjs`,
+    url: `http://127.0.0.1:${PORT}/oui-dire-tiny/`,
     reuseExistingServer: true,
     cwd: "../..",
   },

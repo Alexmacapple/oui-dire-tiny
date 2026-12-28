@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 
 let reloads = 0;
-const location = Object.assign(new URL("https://exemple.test/oui-dire/"), { reload: () => reloads++ });
+const location = Object.assign(new URL("https://exemple.test/oui-dire-tiny/"), { reload: () => reloads++ });
 Object.defineProperty(globalThis, "location", { value: location, configurable: true });
 Object.defineProperty(globalThis, "crossOriginIsolated", { value: false, configurable: true });
 const marks = new Map<string, string>();

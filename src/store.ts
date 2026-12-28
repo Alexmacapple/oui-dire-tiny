@@ -5,7 +5,7 @@
 import { dropAudio, migrate, NewerSchemaError } from "./sessions.ts";
 import type { Piece, Session } from "./sessions.ts";
 
-const DB_NAME = "oui-dire";
+const DB_NAME = "oui-dire-tiny";
 const DB_VERSION = 1;
 const SESSIONS = "sessions";
 const SLICES = "slices";

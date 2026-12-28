@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 // config.ts lit l'adresse de la page dès son chargement : une adresse de production, sans paramètre
-Object.assign(globalThis, { location: new URL("https://example.org/oui-dire/") });
+Object.assign(globalThis, { location: new URL("https://example.org/oui-dire-tiny/") });
 const { devHost, requestedThreads } = await import("../../src/config.ts");
 
 test("B-006 : sur le site publié, la poignée de mise au point (globalThis.ouiDire, src/main.ts) n'est pas exposée", () => {
@@ -54,9 +54,9 @@ async function configAt(address: string): Promise<typeof import("../../src/confi
 }
 
 test("B-002 bis : ?models=local est ignoré sur le site publié ; le poste garde le miroir local par défaut", async () => {
-  assert.equal((await configAt("https://example.org/oui-dire/?models=local")).localModels, false);
-  assert.equal((await configAt("http://127.0.0.1:8791/oui-dire/")).localModels, true);
-  assert.equal((await configAt("http://127.0.0.1:8791/oui-dire/?models=hub")).localModels, false);
+  assert.equal((await configAt("https://example.org/oui-dire-tiny/?models=local")).localModels, false);
+  assert.equal((await configAt("http://127.0.0.1:8791/oui-dire-tiny/")).localModels, true);
+  assert.equal((await configAt("http://127.0.0.1:8791/oui-dire-tiny/?models=hub")).localModels, false);
 });
 
 /** Les sources de connect-src de la CSP (balise meta) d'une page de app/. */
@@ -68,7 +68,7 @@ function connectSources(page: string): string[] {
 
 test("BP-01 : la CSP n'autorise de Hugging Face que les dossiers des deux modèles épinglés, plus son CDN", async () => {
   // le dossier de chaque modèle tel que l'app le demande sur le site publié
-  const { modelDir } = await configAt("https://example.org/oui-dire/");
+  const { modelDir } = await configAt("https://example.org/oui-dire-tiny/");
   const dirs = ["model.json", "voice-model.json"].map((f) => modelDir(JSON.parse(readFileSync(new URL(`../../app/assets/${f}`, import.meta.url), "utf8"))));
   for (const page of ["index.html", "diagnostic.html"]) {
     const sources = connectSources(page);
@@ -90,10 +90,10 @@ test("BP-03 : affichée dans le cadre d'un autre site, l'app ne démarre pas et 
   g.document = { body, createElement: make };
   try {
     // Act et Assert : le module refuse de se charger, ce qui arrête main.ts et diagnostic.ts qui l'importent
-    await assert.rejects(configAt("https://example.org/oui-dire/?cadre"), { name: "FramedError" });
+    await assert.rejects(configAt("https://example.org/oui-dire-tiny/?cadre"), { name: "FramedError" });
     const link = JSON.stringify(body.children);
     assert.ok(!link.includes("l'app"), "le contenu de l'app est retiré");
-    assert.match(link, /"href":"https:\/\/example\.org\/oui-dire\/\?cadre"/);
+    assert.match(link, /"href":"https:\/\/example\.org\/oui-dire-tiny\/\?cadre"/);
     assert.match(link, /"target":"_blank"/);
   } finally {
     delete g.window;
@@ -106,7 +106,7 @@ test("BP-03 : hors d'un cadre (window.top === window.self), l'app se charge", as
   const self = {};
   g.window = { top: self, self };
   try {
-    assert.equal((await configAt("https://example.org/oui-dire/?sans-cadre")).devHost, false);
+    assert.equal((await configAt("https://example.org/oui-dire-tiny/?sans-cadre")).devHost, false);
   } finally {
     delete g.window;
   }

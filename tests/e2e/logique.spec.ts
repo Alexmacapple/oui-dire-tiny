@@ -26,7 +26,7 @@ async function openInterrupted(page: Page): Promise<void> {
 /** Modifie la fiche stockée d'une séance dans une transaction, comme amendSession le fait dans un autre onglet. */
 async function amendStored(page: Page, id: string, names: Record<string, string>): Promise<void> {
   await page.evaluate(([sessionId, speakerNames]) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("oui-dire");
+    const open = indexedDB.open("oui-dire-tiny");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const transaction = open.result.transaction("sessions", "readwrite");
@@ -149,7 +149,7 @@ test("logic-004 : un échec du moteur pendant l'enregistrement ne bloque pas l'a
   const [stopped] = await storedSessions(page);
   expect(stopped.pieces[0].state).toBe("done");
   expect(stopped.pieces[0].savedSeconds - stopped.pieces[0].transcribedSeconds, "l'audio de l'énoncé en échec reste à transcrire").toBeGreaterThan(0.5);
-  expect(await page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire:enregistrement").length ?? 0)).toBe(0);
+  expect(await page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire-tiny:enregistrement").length ?? 0)).toBe(0);
   await expect.poll(async () => {
     const piece = (await storedSessions(page))[0].pieces[0];
     return piece.savedSeconds - piece.transcribedSeconds;
@@ -173,7 +173,7 @@ test("M1 micro coupé : la fin de la piste du micro clôt le morceau « interrom
   // Assert : la coupure est dite, la fiche est interrompue, le verrou rendu
   await expect(page.getByRole("alert")).toContainText("Le micro a été coupé");
   await expect.poll(async () => (await storedSessions(page))[0].pieces[0].state, { timeout: 30_000 }).toBe("interrupted");
-  expect(await page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire:enregistrement").length ?? 0)).toBe(0);
+  expect(await page.evaluate(async () => (await navigator.locks.query()).held?.filter((lock) => lock.name === "oui-dire-tiny:enregistrement").length ?? 0)).toBe(0);
   // sans geste de l'utilisateur, l'app revient à la séance, qui garde le message et propose la reprise
   await expect(page.locator("#view-session")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("alert")).toContainText("touchez « Reprendre l'enregistrement »");

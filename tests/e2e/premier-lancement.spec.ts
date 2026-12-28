@@ -34,7 +34,7 @@ async function watchFirstLaunch(page: Page): Promise<void> {
 }
 
 const sightings = (page: Page) => page.evaluate(() => (window as unknown as { firstLaunchSeen: Sighting[] }).firstLaunchSeen);
-const megabytesDone = (sighting: Sighting) => Number(/Modèle : (\d+) Mo sur 308 Mo/.exec(sighting.label)?.[1] ?? NaN);
+const megabytesDone = (sighting: Sighting) => Number(/Modèle : (\d+) Mo sur 388 Mo/.exec(sighting.label)?.[1] ?? NaN);
 
 test("au premier lancement, l'écran d'explication puis la progression s'affichent", async ({ page }) => {
   // Arrange : un appareil qui n'a rien
@@ -46,7 +46,7 @@ test("au premier lancement, l'écran d'explication puis la progression s'affiche
   // Assert : l'explication, lisible pendant le téléchargement
   await expect(page.locator("#view-first")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Avant la première réunion, un téléchargement" })).toBeVisible();
-  await expect(page.locator("#first-size")).toHaveText("308 Mo");
+  await expect(page.locator("#first-size")).toHaveText("388 Mo");
   await expect(page.locator("#view-first")).toContainText("à télécharger");
   await expect(page.locator("#view-first")).toContainText("Wi-Fi conseillé");
   await expect(page.locator("#view-first")).toContainText("Sur iPhone, l’app installée et Safari ont chacun leur stockage");
@@ -54,14 +54,14 @@ test("au premier lancement, l'écran d'explication puis la progression s'affiche
   await expect(page.locator("#view-first, #view-install").filter({ hasText: /plus jamais|une seule fois/ })).toHaveCount(0);
   await expectReady(page);
 
-  // la progression : des étapes croissantes jusqu'à 308 Mo, sur l'écran de premier lancement, bouton indisponible
+  // la progression : des étapes croissantes jusqu'à 388 Mo, sur l'écran de premier lancement, bouton indisponible
   const during = (await sightings(page)).filter((sighting) => !Number.isNaN(megabytesDone(sighting)));
   const done = during.map(megabytesDone);
   expect(done.length, `étapes relevées : ${done.join(", ")}`).toBeGreaterThanOrEqual(3);
   expect(done).toEqual([...done].sort((a, b) => a - b));
-  expect(done.at(-1)).toBe(308);
+  expect(done.at(-1)).toBe(388);
   // la barre suit le libellé : même proportion, à un mégaoctet près
-  for (const sighting of during) expect(sighting.bar, sighting.label).toBeCloseTo(megabytesDone(sighting) / 308, 2);
+  for (const sighting of during) expect(sighting.bar, sighting.label).toBeCloseTo(megabytesDone(sighting) / 388, 2);
   expect(during.every((sighting) => sighting.firstVisible && !sighting.homeVisible && sighting.header && sighting.recordDisabled)).toBe(true);
   expect(during.some((sighting) => sighting.cleared), "une vraie première ouverture ne parle pas de données effacées").toBe(false);
   expect(await page.locator("#download-caption").textContent(), "la dernière légende écrite").toBe("100 % téléchargés.");
@@ -95,7 +95,7 @@ test("si le navigateur a effacé le modèle après un premier usage, l'app revie
     const names: string[] = [];
     if (root) for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name);
     for (const name of names) await root!.removeEntry(name);
-    await caches.delete("cohere-transcribe-web-v1");
+    await caches.delete("oui-dire-tiny-modeles-v1");
   });
   await page.goto(ISOLATED);
   await page.reload();
@@ -256,9 +256,16 @@ test("la page « À propos » porte les mentions de licence et l'engagement", as
 
   await expect(page.getByRole("heading", { level: 1, name: "À propos" })).toBeVisible();
   const credits = page.locator("#credits");
+  await expect(credits).toContainText(/TinyASR\s*Telegram, licence GPL-3\.0-or-later/);
+  await expect(credits).toContainText("YODAS v3 (ESPnet, CC BY 3.0)");
+  await expect(credits).toContainText(/Silero VAD\s*Silero Team, licence MIT/);
   await expect(credits).toContainText(/Earshot\s*Robert Wittams, licence Apache-2\.0/);
-  await expect(credits).toContainText(/Cohere Transcribe 2\s*Cohere, licence Apache-2\.0/);
   await expect(credits).toContainText(/WeSpeaker\s*Projet WeSpeaker, licence CC BY 4\.0/);
+  await expect(credits).toContainText(/ONNX Runtime Web\s*Microsoft, licence MIT/);
+  await expect(credits).toContainText(/FLEURS\s*Google, licence CC BY 4\.0/);
+  await expect(credits).toContainText(/Barlow Condensed\s*The Barlow Project Authors, licence SIL Open Font License 1\.1/);
+  await expect(page.locator("#view-about")).toContainText("Ouï-dire Tiny est distribuée sous licence GPL-3.0-or-later");
+  await expect(page.locator("#view-about").getByRole("link", { name: "code source" })).toHaveAttribute("href", "https://github.com/Alexmacapple/oui-dire-tiny");
   await expect(page.locator("#view-about")).toContainText("L'audio et le texte restent sur cet appareil. L'app ne les envoie nulle part");
   await expect(page.getByRole("heading", { level: 2, name: "Rien ne quitte ce téléphone" })).toBeVisible();
   // on en revient
@@ -271,7 +278,7 @@ for (const method of ["getItem", "setItem"] as const) {
     await page.addInitScript((action) => {
       const original = Storage.prototype[action];
       Storage.prototype[action] = function (key: string, value?: string) {
-        if (key === "oui-dire:modele-pret") throw new DOMException("Stockage indisponible", action === "getItem" ? "SecurityError" : "QuotaExceededError");
+        if (key === "oui-dire-tiny:modele-pret") throw new DOMException("Stockage indisponible", action === "getItem" ? "SecurityError" : "QuotaExceededError");
         return Reflect.apply(original, this, [key, value]);
       };
     }, method);

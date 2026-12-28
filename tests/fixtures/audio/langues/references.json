@@ -1,0 +1,93 @@
+{
+  "de": {
+    "config": "de_de",
+    "split": "validation",
+    "id": 1581,
+    "text": "Der Amazonas ist auch der breiteste Fluss der Erde, teilweise bis zu sechs Meilen breit.",
+    "seconds": 11.0
+  },
+  "en": {
+    "config": "en_us",
+    "split": "validation",
+    "id": 1548,
+    "text": "When you call someone who is thousands of miles away, you are using a satellite.",
+    "seconds": 8.54
+  },
+  "ar": {
+    "config": "ar_eg",
+    "split": "validation",
+    "id": 1619,
+    "text": "ومع هذا فمعظم الإشارات يتم التعبير عنها باللغة الكاتالونية لأنها وبموجب القانون تعتبر اللغة الرسمية الأولى.",
+    "seconds": 12.92
+  },
+  "zh": {
+    "config": "cmn_hans_cn",
+    "split": "validation",
+    "id": 1605,
+    "text": "因为远离大陆，哺乳动物无法长途跋涉而来，使得巨龟成为科隆群岛主要的食草动物。",
+    "seconds": 9.44
+  },
+  "ko": {
+    "config": "ko_kr",
+    "split": "validation",
+    "id": 1616,
+    "text": "이제 과학적 데이터가 거대한 규모의 이 탄소 경제는 지난 이백만 년 동안 인류의 진화를 도왔던 안정적인 상태에서 생물권을 몰아냈음을 보여줍니다.",
+    "seconds": 12.56
+  },
+  "el": {
+    "config": "el_gr",
+    "split": "validation",
+    "id": 1560,
+    "text": "Με το που είστε εκτός ρεύματος, το να κολυμπήσετε προς τη στεριά δεν θα είναι πιο δύσκολο από το κανονικό.",
+    "seconds": 10.22
+  },
+  "ja": {
+    "config": "ja_jp",
+    "split": "validation",
+    "id": 1607,
+    "text": "興味をそそられる村を30分ほど散策するのは価値があります。",
+    "seconds": 9.98
+  },
+  "nl": {
+    "config": "nl_nl",
+    "split": "validation",
+    "id": 1542,
+    "text": "Een woordvoerder van Bush, Gordon Johndroe, beschreef de belofte van Noord-Korea 'een grote vooruitgang in ons doel om het Koreaanse schiereiland te denucleariseren.'",
+    "seconds": 12.92
+  },
+  "pl": {
+    "config": "pl_pl",
+    "split": "validation",
+    "id": 1657,
+    "text": "Jakiekolwiek korekty lub żądania powinny trafiać najpierw do biura podróży, a nie bezpośrednio do hotelu.",
+    "seconds": 9.92
+  },
+  "pt": {
+    "config": "pt_br",
+    "split": "validation",
+    "id": 1621,
+    "text": "No começo, as vestimentas foram muito influenciadas pela cultura bizantina na região leste.",
+    "seconds": 9.44
+  },
+  "vi": {
+    "config": "vi_vn",
+    "split": "validation",
+    "id": 1573,
+    "text": "Điện thoại vệ tinh nói chung không phải là sự thay thế cho điện thoại di động, vì bạn phải ở ngoài trời và phải có tầm nhìn thông thoáng thẳng đến vệ tinh thì mới sử dụng được.",
+    "seconds": 12.2
+  },
+  "es": {
+    "config": "es_419",
+    "split": "validation",
+    "id": 1551,
+    "text": "Aún intentan establecer cuán importante fue el impacto y de qué modo afectará al planeta.",
+    "seconds": 9.26
+  },
+  "it": {
+    "config": "it_it",
+    "split": "validation",
+    "id": 1548,
+    "text": "Per telefonare a qualcuno lontano migliaia di miglia, si utilizza un satellite.",
+    "seconds": 12.74
+  }
+}

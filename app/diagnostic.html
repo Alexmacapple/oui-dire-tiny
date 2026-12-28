@@ -8,15 +8,15 @@
        Le worker du modèle (où se fait d'ordinaire le téléchargement) prend selon CSP3 la politique de sa propre réponse,
        que GitHub Pages n'envoie pas : cette balise ne le couvre pas, seulement le repli du modèle sur la page.
        blob: dans script-src : le processeur audio du micro (src/engine/live.ts) est chargé depuis un blob. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; connect-src 'self' https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; connect-src 'self' https://huggingface.co/TelegramMessenger/TinyASR/resolve/ https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/ https://*.hf.co; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Diagnostic - Ouï-dire</title>
+  <title>Diagnostic - Ouï-dire Tiny</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0f4a38">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icone-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icone-apple-180.png">
-  <meta name="apple-mobile-web-app-title" content="Ouï-dire">
+  <meta name="apple-mobile-web-app-title" content="Ouï-dire Tiny">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -80,7 +80,7 @@
     <button id="copy-trace" type="button" disabled>Copier le journal</button>
     <span class="visually-hidden" id="copy-trace-feedback" aria-live="polite" aria-atomic="true"></span>
 
-    <p class="credit">Extrait de référence : jeu de données FLEURS (Google), licence CC BY 4.0, extrait français n° 1652, converti en PCM 16 bits avec silences ajoutés. <a href="./">Retour à Ouï-dire</a></p>
+    <p class="credit">Extrait de référence : jeu de données FLEURS (Google), licence CC BY 4.0, extrait français n° 1652, converti en PCM 16 bits avec silences ajoutés. <a href="./">Retour à Ouï-dire Tiny</a></p>
   </main>
   <script type="module" src="js/diagnostic.js"></script>
 </body>

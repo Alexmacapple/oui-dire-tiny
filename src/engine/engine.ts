@@ -8,7 +8,7 @@ import { connect, own } from "./rpc.ts";
 import type { Remote } from "./rpc.ts";
 import type { ModelHost, SpeechInfo, VoiceInfo } from "./host.ts";
 import type { VoiceLoadOptions } from "./speaker.ts";
-import type { ChunkOptions, LoadOptions, TimedSegment, TranscribeAllOptions, TranscriberResult } from "./asr.ts";
+import type { ChunkOptions, EngineState, LoadOptions, TimedSegment, TranscribeAllOptions, TranscriberResult } from "./asr.ts";
 import type { ChunkTranscriber, VoiceEmbedder } from "./types.ts";
 
 export type { SpeechInfo, VoiceInfo } from "./host.ts";
@@ -74,6 +74,9 @@ export class Speech implements ChunkTranscriber {
   }
 
   transcribeChunk(audio: Float32Array, o?: ChunkOptions): Promise<TranscriberResult> { return this.host.transcribeChunk(own(audio), o); }
+
+  /** Le modèle chargé, la langue de la dernière reconnaissance, les fils et la mémoire du moteur. */
+  async state(): Promise<EngineState> { return this.host.speechState(); }
 }
 
 /** Le modèle de voix : des empreintes vocales pour distinguer les locuteurs. */
