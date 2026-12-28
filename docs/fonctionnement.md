@@ -1,19 +1,37 @@
-# Fonctionnement d'Ouï-dire
+# Fonctionnement d'Ouï-dire Tiny
 
 Ce document décrit la base technique, l'organisation du code et les tests. La présentation pour les utilisateurs est dans le [README](../README.md) ; les consignes pour les agents sont dans [`AGENTS.md`](../AGENTS.md) ; le bilan de la première version est dans [`bilan-v1.md`](bilan-v1.md).
 
-La description initiale date du 10 décembre 2026 (`c8e16cf`). Pour les résultats par appareil et les limites de la version publiée, voir le [suivi des issues et des essais](suivi.md).
+Ouï-dire Tiny reprend [Ouï-dire](https://github.com/Alexmacapple/oui-dire) au commit `4899467` et n'en change que le moteur de transcription. Tout ce qui, ci-dessous, ne décrit pas le moteur vaut pour les deux apps ; les différences, fichier par fichier, sont dans [`ECARTS.md`](../ECARTS.md), et la comparaison mesurée dans [`comparaison-moteurs.md`](comparaison-moteurs.md).
+
+La description initiale d'Ouï-dire date du 10 décembre 2026 (`c8e16cf`). Pour ses résultats par appareil et ses limites, voir le [suivi des issues et des essais](suivi.md) : aucun n'a été refait avec TinyASR sur un téléphone ([protocole](protocole-iphone.md)).
 
 ## Base technique
 
-- Moteur : [Earshot](https://github.com/rjwittams/earshot) de Robert Wittams (Apache-2.0), qui exécute Cohere Transcribe 2 Nano avec ONNX Runtime Web. Le code repris est dans `src/engine/`.
-- Moteur CPU (WebAssembly) imposé : la variante WebAssembly seule d'ONNX Runtime Web est servie depuis le site, jamais depuis un CDN. Aucun chemin WebGPU.
-- Modèle : 307,8 Mo, téléchargé depuis Hugging Face à une révision épinglée, puis gardé sur l'appareil. Le modèle n'est jamais versionné dans ce dépôt.
+- Moteur : [TinyASR](https://github.com/dkaraush/tinyasr) (Telegram, GPL-3.0-or-later), compilé en WebAssembly par le build depuis son code source, intégré sans modification dans `vendor/tinyasr/` au commit `39021c5`. Le reste de `src/engine/` (direct, stockage du modèle, appels entre la page et le worker, locuteurs) est repris d'[Earshot](https://github.com/rjwittams/earshot) de Robert Wittams (Apache-2.0).
+- Moteur CPU (WebAssembly) imposé, sans WebGPU. ONNX Runtime Web, dont la variante WebAssembly seule est servie depuis le site, jamais depuis un CDN, n'exécute plus que le modèle de voix des locuteurs.
+- Modèles : douze fichiers, 387 617 687 octets (388 Mo), téléchargés depuis Hugging Face à une révision épinglée, puis gardés sur l'appareil : onze modèles pour 14 langues et le détecteur de parole Silero. Aucun fichier de modèle n'est versionné dans ce dépôt.
 - Sans bundler : `src/**/*.ts` est compilé fichier pour fichier vers `site/js/`. Aucun fichier compilé n'est versionné.
+
+### Moteur TinyASR
+
+`src/engine/tinyasr.ts` pilote le binaire : sa mémoire, ses fils et la partie de son API C dont l'app se sert. `src/engine/asr.ts` garde le nom, les types et le contrat du module qu'il remplace (`load`, `transcribeChunk`, `transcribe`) : l'enregistreur, le direct (`live.ts`, identique à celui d'Ouï-dire), le rattrapage et l'import n'en voient pas la différence.
+
+- **Un modèle par groupe de langues.** `fr-de` sert le français et l'allemand, `en-ru-uk` l'anglais, `en-es-it-pt` l'espagnol, l'italien et le portugais, `nl-sv-no-da-is-af` le néerlandais, `pl-cs-sk` le polonais ; l'arabe, le chinois, le coréen, le grec, le japonais et le vietnamien ont chacun le leur. Un seul modèle est en mémoire : à l'ouverture comme au changement de langue, seuls le détecteur de parole et le fichier de la langue demandée sont lus, décompressés et chargés, et le précédent est libéré. La langue n'est pas détectée : c'est celle des réglages, sous le code qu'Ouï-dire stocke déjà.
+- **Une phrase à la fois.** TinyASR rend le texte par phrases, closes après 0,48 s de silence ou d'office à 20 s, avec le début et la fin de chaque mot. Les caractères d'une écriture sans espaces et les mots liés (« l'archipel ») sont regroupés en un mot horodaté, pour que le découpage aux pauses de 2 s du rattrapage et de l'import compte autant de mots horodatés que de mots du texte.
+- **L'audio est remis en entier avant la première lecture.** Le texte de TinyASR change quand on lit ses phrases au fil des envois d'audio, comme le ferait un usage en flux : chaque passage lui confie donc tout son audio, puis lit les phrases (mesure dans [`comparaison-moteurs.md`](comparaison-moteurs.md), section « Lecture au fil des envois »). Un audio long est reconnu par tranches de 300 s au plus, coupées à l'endroit le plus calme des cinq dernières secondes ; une phrase restée ouverte à la fin d'une tranche se poursuit dans la suivante, sans majuscule ni points de suspension ajoutés.
+- **Fin de phrase.** À la fin de l'audio qu'on lui confie, TinyASR clôt la phrase en cours par un point ou par « ... ». Dans le direct, cette fin n'est que celle du passage : `closeCut` retire les points de suspension quand l'audio s'arrête moins de 0,75 s après le dernier mot, et le point quand il s'arrête moins de 0,48 s après, sauf en fin de fichier. Le point que les modèles chinois et japonais écrivent eux-mêmes (« 。 ») suit la même règle.
+- **Reprise.** Entre deux phrases d'un audio long, le direct peut changer de modèle : la reconnaissance en cours est alors fermée, puis rouverte sur la suite de l'audio. De même, l'app reprend un rattrapage interrompu à la fin du dernier segment rendu. Dans les deux cas le point de reprise est celui de `resumePoint` : 0,32 s avant l'endroit où TinyASR place la suite, sans remonter avant la fin du dernier mot rendu. TinyASR date en effet ses coupes de l'instant où le modèle écrit un mot, environ 0,32 s après qu'il a été dit ; reprendre à la coupe même perdrait l'attaque du mot suivant (mesure dans [`comparaison-moteurs.md`](comparaison-moteurs.md), section « Reprise d'une reconnaissance »).
+- **Fils.** Sans isolation cross-origin, le binaire à un fil. Avec elle, le binaire à plusieurs fils sur une mémoire partagée : le worker du moteur ouvre lui-même ses fils auxiliaires (`tinyasr_thread.js`, un fichier du site), un de moins que le nombre demandé, et prend sa part du calcul. Quand le moteur tourne sur la page, où attendre est interdit, la page ne calcule pas : elle ouvre autant d'auxiliaires que de fils demandés. Si les auxiliaires ne démarrent pas, le moteur passe au binaire à un fil et l'écrit en console ; le diagnostic affiche toujours les fils qui calculent vraiment. Le fil auxiliaire n'importe aucun module : dans WebKit, quand l'isolation vient du service worker, l'import d'un worker ouvert par un autre worker est refusé.
+- **Variantes.** Chaque binaire existe en SIMD 128 bits et en « relaxed SIMD », choisie quand le navigateur l'accepte. La mémoire partagée est bornée à 192 Mio (`SHARED_MEMORY_PAGES`, `src/engine/tinyasr_shared.ts`), pour un pire besoin mesuré de 165,2 Mio : voir la section « Mémoire » de [`comparaison-moteurs.md`](comparaison-moteurs.md).
+- **Largeur de faisceau.** 4, fixée par une mesure publiée dans [`comparaison-moteurs.md`](comparaison-moteurs.md), section « Largeur de faisceau ».
+- **À court de mémoire**, le binaire s'arrête au lieu de rendre une erreur. Le pilote traduit cet arrêt : l'app affiche « le moteur de transcription s'est arrêté (mémoire insuffisante, le plus souvent) » au lieu d'un mot du binaire. Un binaire arrêté n'est plus rappelé, son état n'étant plus sûr (`guarded`, `src/engine/tinyasr.ts`) ; à l'appel suivant, `Transcriber.revive` arrête ses fils, ouvre un moteur neuf et recharge le modèle.
 
 ### Téléchargement du modèle
 
-Le téléchargement (`src/engine/modelstore.ts`) remplit un tampon unique de la taille annoncée par le manifeste embarqué (`app/assets/model.json`) :
+Au premier lancement, les douze fichiers sont téléchargés, deux à la fois au plus, le détecteur de parole et le fichier de la langue courante en premier : les 14 langues fonctionnent ensuite hors connexion. Les fichiers restent compressés sur l'appareil, et un seul est décompressé à la fois, au moment de le charger.
+
+Le téléchargement de chaque fichier (`src/engine/modelstore.ts`) remplit un tampon de la taille annoncée par le manifeste embarqué (`app/assets/model.json`) :
 
 - chaque fichier téléchargé est comparé en taille et en sha256 au manifeste ; un fichier altéré est refusé avant d'être stocké ou utilisé ;
 - un flux qui ne reçoit plus rien pendant 60 s est abandonné (délai d'inactivité, `STALL_MS`) ;
@@ -24,7 +42,7 @@ Le modèle est gardé dans l'OPFS, à défaut dans la Cache API. Une copie relue
 
 ### Politique de sécurité du contenu
 
-`app/index.html` et `app/diagnostic.html` portent une CSP en balise `meta`. Les scripts viennent du site seul (plus `wasm-unsafe-eval` et `blob:` pour le moteur). Les connexions sont limitées au site, aux deux dépôts de modèles sur `https://huggingface.co` et à `https://*.hf.co` (le CDN de Hugging Face). Un test vérifie qu'un hôte non autorisé est refusé. Affichée dans le cadre d'un autre site, l'app ne démarre pas et propose de s'ouvrir directement.
+`app/index.html` et `app/diagnostic.html` portent une CSP en balise `meta`. Les scripts viennent du site seul (plus `wasm-unsafe-eval` pour TinyASR et ONNX Runtime Web, et `blob:` pour ce dernier). Les workers viennent du site seul (`worker-src 'self'`) : aucun worker en `blob:`, les fils auxiliaires de TinyASR sont un fichier du site. Les connexions sont limitées au site, aux deux dépôts de modèles sur `https://huggingface.co` et à `https://*.hf.co` (le CDN de Hugging Face). Un test vérifie qu'un hôte non autorisé est refusé. Affichée dans le cadre d'un autre site, l'app ne démarre pas et propose de s'ouvrir directement.
 
 La balise couvre les pages, pas le worker du moteur : celui-ci n'a pas de CSP propre (non vérifié par test).
 
@@ -47,14 +65,16 @@ La suite complète, par une seule commande :
 npm test
 ```
 
-Cette commande enchaîne la vérification des types, les tests unitaires, le build du site dans `site/`, le miroir local du modèle dans `models/` (téléchargé une fois, 308 Mo, puis réutilisé) et les tests de bout en bout Playwright dans WebKit (proche de Safari) et Chromium (proche d'Android).
+Cette commande enchaîne la vérification des types, les tests unitaires, le build du site dans `site/`, le miroir local des modèles dans `models/` (téléchargé une fois, 388 Mo et 27 Mo de modèle de voix, puis réutilisé) et les tests de bout en bout Playwright dans WebKit (proche de Safari) et Chromium (proche d'Android).
 
 Pendant la suite, les tests lisent le modèle depuis le miroir local. Le micro est remplacé par des fichiers audio de référence français (`tests/fixtures/audio/`, licences dans `tests/fixtures/audio/LICENCES.md`), et le texte obtenu est comparé au texte de référence : le taux d'erreur sur les mots (WER) doit être de 15 % au plus.
 
+Chacune des treize autres langues a un extrait de parole réelle (`tests/fixtures/audio/langues/`, jeu FLEURS) : `tests/e2e/langues.spec.ts` vérifie le fichier de modèle réellement chargé, la langue que TinyASR a utilisée et le texte obtenu, par mot, ou par caractère pour le chinois et le japonais. Les autres tests propres à TinyASR sont `moteur.spec.ts` (fils, mémoire, changement de modèle), `direct.spec.ts` (texte provisoire, énoncés coupés à 20 s) et `rattrapage-long.spec.ts` (temps des mots, pauses, priorité au direct).
+
 Le serveur de test (`scripts/serve.mjs`) sert l'app sur deux origines, pour exercer les deux modes du moteur :
 
-- `http://127.0.0.1:8791/oui-dire/` avec les en-têtes COOP et COEP : page isolée, plusieurs fils ;
-- `http://127.0.0.1:8792/oui-dire/` sans ces en-têtes, comme GitHub Pages : le service worker de l'app (`app/sw.js`) les ajoute et recharge la page une fois, qui devient isolée. Si le service worker est refusé, l'app tourne à un seul fil.
+- `http://127.0.0.1:8791/oui-dire-tiny/` avec les en-têtes COOP et COEP : page isolée, plusieurs fils ;
+- `http://127.0.0.1:8792/oui-dire-tiny/` sans ces en-têtes, comme GitHub Pages : le service worker de l'app (`app/sw.js`) les ajoute et recharge la page une fois, qui devient isolée. Si le service worker est refusé, l'app tourne à un seul fil.
 
 Pour lancer un second essai indépendant, choisir deux ports libres avec `OUI_DIRE_PORT_ISOLE=19091 OUI_DIRE_PORT_SIMPLE=19092 npm test` dans une autre copie du projet. Le serveur, le journal et les pages de test lisent les mêmes paramètres. Ne pas partager le journal entre deux suites ni reconstruire le site pendant un essai.
 
@@ -62,13 +82,33 @@ Pour lancer un second essai indépendant, choisir deux ports libres avec `OUI_DI
 
 Les tests de dictée, de séance, d'import et de transcription avec réseau interdisent toute requête hors du poste (`forbidOffsiteRequests`, `tests/support/app.ts`). Chacun émet une requête témoin hors site et vérifie qu'elle est la seule consignée, pour prouver que le garde voyait bien le réseau.
 
-Dans WebKit, l'interception de Playwright ne voit plus les requêtes d'une page qu'un service worker contrôle. Ce contrôle final n'est donc fait que sous Chromium. Les tests qui ont besoin du garde dans WebKit bloquent le service worker (`serviceWorkers: "block"`), comme la dictée et le diagnostic. Rien ne prouve que les requêtes du worker du moteur sont vues.
+Dans WebKit, l'interception de Playwright ne voit plus les requêtes d'une page qu'un service worker contrôle. Ce contrôle final n'est donc fait que sous Chromium. Les tests qui ont besoin du garde dans WebKit bloquent le service worker (`serviceWorkers: "block"`), comme la dictée et le diagnostic. Une seconde requête témoin part d'un worker du moteur, ouvert pour l'occasion par le module du moteur : il demande un faux modèle de voix à un hôte témoin, par le chemin de téléchargement des vrais modèles, et le garde doit l'avoir consignée.
+
+### Essais lancés à part
+
+Trois essais ne font pas partie de `npm test` : ils demandent une copie d'Ouï-dire, le réseau, ou ils mesurent. Le site doit être construit (`npm run build`) et le miroir des modèles présent (`npm run fetch-model`).
+
+- **Coexistence** (`tests/coexistence/`) : les deux apps servies par une même origine, sous deux chemins. Il faut un clone d'Ouï-dire au commit `4899467`, construit, avec son miroir de modèles.
+
+  ```bash
+  COEXISTENCE_REFERENCE=/chemin/du/clone npx playwright test -c tests/coexistence/playwright.config.ts
+  ```
+
+  Le serveur de l'essai écoute sur deux ports (`COEXISTENCE_PORT`, 8795 par défaut, et le suivant) : le premier envoie les en-têtes COOP et COEP, le second non, comme GitHub Pages.
+
+- **Hébergement** (`tests/hebergement/`) : le téléchargement des vrais fichiers depuis Hugging Face, par le code de l'app. Il faut le réseau ; environ 500 Mo sont téléchargés par navigateur.
+
+  ```bash
+  npx playwright test -c tests/hebergement/playwright.config.ts
+  ```
+
+- **Comparaison** (`tests/comparaison/`) : les mesures de `docs/comparaison-moteurs.md`, dont la section « Refaire la mesure » donne les commandes.
 
 ## Séances et stockage
 
 Une séance est faite de morceaux : un morceau est un enregistrement continu, du démarrage à l'arrêt ou à une coupure. Le modèle de données est dans `src/sessions.ts` (types, état dérivé des morceaux, texte, migrations), le stockage dans `src/store.ts`, l'enregistrement dans `src/recorder.ts`. Le vocabulaire est défini dans [`GLOSSARY.md`](../GLOSSARY.md).
 
-Les séances sont dans IndexedDB, base `oui-dire` : une fiche par séance (magasin `sessions`) et l'audio par tranches de 5 secondes (magasin `slices`, clé séance, morceau, rang). Chaque tranche est validée par sa propre transaction, avec la fiche à jour du texte transcrit : une coupure ne perd que la tranche en cours. L'audio est du PCM 16 bits mono à 16 kHz, soit 115 Mo par heure.
+Les séances sont dans IndexedDB, base `oui-dire-tiny` : une fiche par séance (magasin `sessions`) et l'audio par tranches de 5 secondes (magasin `slices`, clé séance, morceau, rang). Chaque tranche est validée par sa propre transaction, avec la fiche à jour du texte transcrit : une coupure ne perd que la tranche en cours. L'audio est du PCM 16 bits mono à 16 kHz, soit 115 Mo par heure.
 
 Si Safari ferme la connexion IndexedDB (page revenue de l'arrière-plan), l'accès suivant en rouvre une.
 
@@ -76,7 +116,7 @@ Si l'écriture d'une tranche est refusée, son audio est gardé en mémoire et r
 
 Chaque fiche porte une version de schéma (`SCHEMA_VERSION`, actuellement 1). Changer le format, c'est ajouter une migration dans `MIGRATIONS` : les fiches anciennes sont converties et réécrites à la lecture ; une fiche d'un format plus récent que l'app est laissée intacte et signalée. Aucune migration réelle n'a encore été exercée.
 
-Un seul onglet enregistre à la fois : il tient le verrou Web Locks `oui-dire:enregistrement`. L'écran est maintenu allumé par un Screen Wake Lock, repris à chaque retour au premier plan et tenu jusqu'à la fin de la transcription qui suit l'arrêt. Au premier lancement, un Wake Lock est aussi tenu pendant le téléchargement du modèle.
+Un seul onglet enregistre à la fois : il tient le verrou Web Locks `oui-dire-tiny:enregistrement`. L'écran est maintenu allumé par un Screen Wake Lock, repris à chaque retour au premier plan et tenu jusqu'à la fin de la transcription qui suit l'arrêt. Au premier lancement, un Wake Lock est aussi tenu pendant le téléchargement du modèle.
 
 ## Micro muet, coupé ou silencieux
 
@@ -90,7 +130,7 @@ Les événements `mute` et `ended` sont fabriqués par les tests ; leur comporte
 
 Au départ, Ouï-dire tente de sauvegarder aussitôt la fraction de tranche déjà reçue, puis la fiche. Ces écritures portent le marqueur de départ et ne prouvent aucune activité en arrière-plan. Au retour, à la reprise de la page ou de la piste, Ouï-dire demande au contexte audio suspendu de repartir. Aucune nouvelle demande de micro ne part automatiquement. Le retour signale une perte possible si le direct a plus d’une seconde de retard sur le temps écoulé pendant l’absence ou si les longues suites de zéros ont progressé. La fiche de séance exploite aussi le journal en cas d’absence sans retour connu.
 
-Le réglage local `oui-dire:secours` est désactivé par défaut. `src/backup.ts` branche un seul `MediaRecorder` sur le flux du direct, après la prise du verrou et la création du morceau. Les fragments sont demandés toutes les 3 secondes. Ils se lisent ensemble dans leur conteneur d’origine. La clé IndexedDB `[séance, morceau, "backup", rang]` les exclut des tranches PCM et les inclut dans la suppression de l’audio. Le champ facultatif `backup` du morceau compte les octets et les fragments dans la même transaction. Son absence signifie qu’aucun fragment n’est disponible. Les fiches existantes restent lisibles sans réécriture.
+Le réglage local `oui-dire-tiny:secours` est désactivé par défaut. `src/backup.ts` branche un seul `MediaRecorder` sur le flux du direct, après la prise du verrou et la création du morceau. Les fragments sont demandés toutes les 3 secondes. Ils se lisent ensemble dans leur conteneur d’origine. La clé IndexedDB `[séance, morceau, "backup", rang]` les exclut des tranches PCM et les inclut dans la suppression de l’audio. Le champ facultatif `backup` du morceau compte les octets et les fragments dans la même transaction. Son absence signifie qu’aucun fragment n’est disponible. Les fiches existantes restent lisibles sans réécriture.
 
 Le champ facultatif `backupState` suit l’écriture indépendamment des fragments disponibles. Il passe de `pending` à `finalized` ou `failed` à l’arrêt. À la réouverture d’un morceau interrompu, une écriture restée en attente est signalée comme incomplète. Les copies sans état sont identifiées comme anciennes. Le lecteur (`src/player.ts`) et le diagnostic partagent cet avertissement. En cas de risque sur le direct, le lecteur ne privilégie une copie disponible à sa place que si son écriture est terminée.
 
@@ -120,7 +160,7 @@ Un reste d'audio non transcrit de moins d'une demi-seconde n'est pas rattrapé :
 
 « Importer un fichier », sur l'accueil, prend un fichier audio ou vidéo du téléphone (`src/import.ts`). Le navigateur en extrait le son, décodé à 16 kHz quand c'est possible, sinon rééchantillonné comme le micro, puis ramené en mono. Il est enregistré par tranches de 30 s comme l'audio d'une séance neuve ; la séance s'ouvre aussitôt et sa transcription suit le chemin du rattrapage (`src/catchup.ts`). La séance obtenue est une séance comme les autres. Si la séance ou son audio est supprimé ailleurs pendant l'enregistrement du son, l'import s'arrête et le dit (voir les écritures tardives plus haut).
 
-Le moteur découpe l'audio en segments d'environ 30 secondes : la barre d'avancement et le texte progressent segment par segment, et le texte est validé dans le stockage au fil de l'eau. Si l'app est fermée en route, la transcription reprend à la réouverture là où elle en était.
+Le moteur rend l'audio phrase par phrase, chacune de 20 s au plus : la barre d'avancement et le texte progressent à chaque phrase, et le texte est validé dans le stockage au fil de l'eau. Si l'app est fermée en route, la transcription reprend à la réouverture là où elle en était.
 
 Un fichier que le navigateur ne sait pas décoder donne un message qui nomme le fichier et les formats habituels (m4a, mp3, wav, mp4, mov) ; seuls WAV et MP4 sont testés. Non vérifié : la mémoire nécessaire pour décoder un fichier d'une heure sur l'iPhone (le son décodé tient entièrement en mémoire avant d'être enregistré).
 
@@ -144,7 +184,7 @@ La confirmation de suppression associe une demande à une séance et à une opé
 
 ## Hors connexion et installation
 
-Le service worker (`app/sw.js`) met en cache, à son installation, la page, ses scripts, ses ressources et le runtime ONNX. `scripts/build.mjs` y inscrit les empreintes SHA-256 des fichiers et une version tirée de leur contenu.
+Le service worker (`app/sw.js`) met en cache, à son installation, la page, ses scripts, ses ressources, les binaires de TinyASR et le runtime ONNX du modèle de voix. Il ne met en cache aucun modèle. `scripts/build.mjs` y inscrit les empreintes SHA-256 des fichiers et une version tirée de leur contenu.
 
 Quand le modèle est conservé, la page demande au service worker actif de vérifier les adresses présentes dans son cache. Il tente de récupérer les fichiers manquants. Le navigateur vérifie leur empreinte au téléchargement, même pour une requête directe après éviction. Si le cache est illisible, la même vérification s’applique aux fichiers de la version active demandés au réseau. Les fichiers déjà présents ne sont pas relus intégralement.
 
@@ -164,9 +204,9 @@ Pour les tests, le serveur local tient un journal des requêtes qu'il reçoit (`
 
 ## Site publié et test de fumée
 
-Chaque push sur `main` publie le site sur <https://alexmacapple.github.io/oui-dire/> par le workflow `.github/workflows/pages.yml` : vérification des types (`npm run check`), tests unitaires (`npm run test:unit`), build, publication de `site/`. Les tests de bout en bout ne tournent pas dans le workflow.
+Ouï-dire Tiny n'est pas publiée : la création du dépôt et la mise en ligne reviennent à Alex. Une fois le dépôt créé, chaque push sur `main` publiera le site à l'adresse prévue, <https://alexmacapple.github.io/oui-dire-tiny/>, par le workflow `.github/workflows/pages.yml` : vérification des types (`npm run check`), tests unitaires (`npm run test:unit`), installation de la chaîne Rust (`npm run install-rust`), build, publication de `site/`. Les tests de bout en bout ne tournent pas dans le workflow. Ce workflow n'a jamais été exécuté pour Ouï-dire Tiny : la compilation de TinyASR sur Linux est non vérifiée.
 
-Un seul test sort du poste. Dans un profil mobile neuf, il attend le guide du site publié, choisit le navigateur et vérifie que le bouton d’enregistrement devient actif après le téléchargement du modèle depuis Hugging Face (308 Mo). Le diagnostic transcrit ensuite l’extrait de référence sans second téléchargement. L’essai ne sollicite pas le micro du téléphone. Pour le lancer séparément, utiliser la commande suivante.
+Un seul test sort du poste. Dans un profil mobile neuf, il attend le guide du site publié, choisit le navigateur et vérifie que le bouton d’enregistrement devient actif après le téléchargement des modèles depuis Hugging Face (388 Mo). Le diagnostic transcrit ensuite l’extrait de référence sans second téléchargement. L’essai ne sollicite pas le micro du téléphone. Pour le lancer séparément, utiliser la commande suivante.
 
 ```bash
 npm run test:en-ligne
@@ -174,7 +214,7 @@ npm run test:en-ligne
 
 ## Page de diagnostic
 
-`diagnostic.html` (<https://alexmacapple.github.io/oui-dire/diagnostic.html>) affiche l'état du moteur sur l'appareil (isolation cross-origin, fils utilisés et demandés, cœurs annoncés) et mesure le temps de transcription d'un extrait français de 10,5 s embarqué dans l'app. Un bouton copie les résultats, à coller dans un ticket. On y accède aussi depuis les réglages de l'app.
+`diagnostic.html` (<https://alexmacapple.github.io/oui-dire-tiny/diagnostic.html>, adresse prévue) affiche l'état du moteur sur l'appareil (isolation cross-origin, fils utilisés et demandés, cœurs annoncés) et mesure le temps de transcription d'un extrait français de 10,5 s embarqué dans l'app. Un bouton copie les résultats, à coller dans un ticket. On y accède aussi depuis les réglages de l'app.
 
 La section « Essai en arrière-plan » permet de choisir le journal d’essai d’une séance et propose d’abord celle dont l’enregistrement est le plus récent ([#20](https://github.com/Alexmacapple/oui-dire/issues/20), protocole `docs/protocoles/arriere-plan-telephone.md`). Pendant chaque morceau, l'enregistreur (`src/recorder.ts`) note avec leur heure :
 
@@ -197,10 +237,22 @@ Le journal est stocké dans la fiche du morceau (`trace`, 5 000 entrées au plus
 ## Développer
 
 ```bash
-npm run build        # site/ : la page, le TypeScript compilé, ONNX Runtime Web
-npm run fetch-model  # models/ : miroir local du modèle, vérifié par sha256
+npm run install-rust # .rust/ : la chaîne Rust du projet, une fois (rustup, sans rien installer ailleurs)
+npm run build        # site/ : la page, le TypeScript compilé, TinyASR compilé en WebAssembly, ONNX Runtime Web
+npm run fetch-model  # models/ : miroir local des modèles, vérifié par taille et sha256
 npm run serve        # les deux origines ci-dessus
 ```
+
+### Compiler le moteur
+
+Aucun binaire de TinyASR n'est versionné ni repris de l'amont : `npm run build` les compile depuis `vendor/tinyasr/web/wasm`, la crate web de l'amont, non modifiée (`scripts/build-wasm.mjs`).
+
+- **Chaîne Rust.** `npm run install-rust` (`scripts/install-rust.mjs`) télécharge `rustup-init` à une version épinglée, contrôle son sha256, puis installe la chaîne que déclare `rust-toolchain.toml` : nightly datée, `rust-src`, cible `wasm32-unknown-unknown`. Tout va dans `.rust/` à la racine du dépôt (`RUSTUP_HOME`, `CARGO_HOME`), ignoré par Git : ni le profil du shell, ni `~/.cargo`, ni `~/.rustup`, ni un gestionnaire de paquets ne sont touchés. Relancer la commande ne retélécharge rien.
+- **Quatre binaires**, copiés dans `site/vendor/tinyasr/` : `tinyasr.wasm` (un fil, SIMD 128 bits), `tinyasr-relaxed.wasm` (un fil, relaxed SIMD), `tinyasr-mt.wasm` et `tinyasr-mt-relaxed.wasm` (plusieurs fils, mémoire partagée importée). Les binaires à plusieurs fils recompilent la bibliothèque standard avec les atomiques (`-Z build-std`) : c'est ce qui impose nightly et `rust-src`. Cargo télécharge alors de crates.io les dépendances de la bibliothèque standard, aux versions que verrouille la chaîne épinglée ; TinyASR lui-même n'a aucune dépendance.
+- **Rien du poste dans les binaires.** Les chemins que le compilateur écrirait dans les messages de panique sont remplacés, et le build échoue si un binaire contient le chemin du dépôt.
+- **Mémoire.** Le plafond de la mémoire partagée (`SHARED_MEMORY_PAGES`, `src/engine/tinyasr_shared.ts`) est passé à l'éditeur de liens : le changer demande de recompiler, ce que fait le build suivant.
+
+Pour compiler sans assembler le site : `node scripts/build-wasm.mjs`, qui écrit dans `.rust/wasm/`.
 
 Paramètres d'adresse (`src/config.ts`) :
 
@@ -220,7 +272,7 @@ Un énoncé est attribué en entier à une voix. Les seuils de ressemblance sont
 
 ## Premier lancement et pannes
 
-Quand le modèle manque, l’app indique la taille à télécharger (308 Mo pour le modèle complet), conseille le Wi-Fi et montre la progression. Si un repère local ou des séances attestent une utilisation antérieure, elle signale l’effacement. Si tout a été effacé, elle affiche le premier lancement.
+Quand le modèle manque, l’app indique la taille à télécharger (388 Mo pour les douze fichiers), conseille le Wi-Fi et montre la progression. Si un repère local ou des séances attestent une utilisation antérieure, elle signale l’effacement. Si tout a été effacé, elle affiche le premier lancement.
 
 Après une panne, « Réessayer le téléchargement » apparaît dans l’alerte. Au premier lancement, le clic conserve le choix du navigateur dans l’entrée d’historique le temps du rechargement. L’app consomme ce choix avant de relancer le téléchargement, même si aucun fichier n’a été reçu. Les autres onglets gardent leur fonctionnement habituel.
 

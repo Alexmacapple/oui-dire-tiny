@@ -1,6 +1,15 @@
 # Journal des changements
 
-Les changements visibles par les personnes qui utilisent Ouï-dire. Le détail technique est dans l'historique Git et dans [le bilan de la v1](docs/bilan-v1.md).
+Les changements visibles par les personnes qui utilisent Ouï-dire Tiny. Les entrées antérieures au 28 décembre 2026 sont celles d'Ouï-dire, dont cette app est une copie : elles sont gardées telles quelles. Le détail technique est dans l'historique Git, dans [les écarts avec Ouï-dire](ECARTS.md) et dans [le bilan de la v1 d'Ouï-dire](docs/bilan-v1.md).
+
+## Ouï-dire Tiny du 28 décembre 2026
+
+- La transcription est faite par TinyASR au lieu de Cohere Transcribe 2 Nano. Les écrans, les 14 langues hors connexion, l'enregistrement, le texte provisoire, la sauvegarde, la reprise, le rattrapage, l'import, la copie de secours et le diagnostic sont ceux d'Ouï-dire.
+- Le premier lancement télécharge 388 Mo, en douze fichiers, au lieu de 308 Mo. Changer de langue ne télécharge rien : l'app charge le modèle de la langue depuis le téléphone.
+- L'app s'appelle « Ouï-dire Tiny » et garde ses séances, ses réglages et ses modèles à part : installée à côté d'Ouï-dire, aucune des deux ne touche aux données de l'autre.
+- L'app est distribuée sous licence GPL-3.0-or-later, celle de TinyASR. « À propos » cite TinyASR, Silero VAD et les données qu'ils déclarent.
+
+Voir [la comparaison mesurée des deux moteurs](docs/comparaison-moteurs.md) et [le protocole de comparaison sur iPhone](docs/protocole-iphone.md).
 
 ## Protection des séances du 13 décembre 2026
 
