@@ -1,390 +1,259 @@
 {
   "schema_version": "1.0",
-  "repo": "oui-dire",
-  "timestamp": "2026-12-11T16:45:00Z",
+  "repo": "oui-dire-tiny",
+  "timestamp": "2026-12-28T12:23:47Z",
   "scope": {
     "type": "diff",
-    "value": "84cb9e9...64392a5",
+    "value": "0656abb",
+    "head_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
     "files": [
+      "app/assets/model.json",
+      "src/languages.ts",
+      "src/engine/asr.ts",
+      "src/engine/modelstore.ts",
+      "src/catchup.ts",
       "src/recorder.ts",
-      "src/trace.ts",
-      "src/diagnostic.ts",
-      "docs/fonctionnement.md",
-      "docs/protocoles/arriere-plan-telephone.md",
-      "tests/unit/enregistreur.test.ts",
-      "tests/unit/journal-essai.test.ts",
-      "tests/e2e/diagnostic.spec.ts"
+      "src/player.ts",
+      "src/main.ts",
+      "src/transcription.ts"
     ]
   },
-  "mode": "hybrid",
+  "mode": "reason",
   "depth": "standard",
   "status": "completed",
   "summary": {
     "candidates_checked": 3,
-    "obligations_checked": 13,
-    "confirmed_violations": 3,
-    "risks": 3,
+    "obligations_checked": 7,
+    "confirmed_violations": 1,
+    "risks": 2,
     "contract_conflicts": 0,
-    "questions": 3,
-    "uncovered": 4,
+    "questions": 1,
+    "uncovered": 2,
     "by_severity": {
       "critical": 0,
       "high": 0,
-      "medium": 1,
-      "low": 5
+      "medium": 3,
+      "low": 0
     },
     "evidence_mix": {
-      "reasoned": 0,
-      "measured": 6
+      "reasoned": 3,
+      "measured": 0
     }
   },
   "candidates": [
     {
       "id": "p01",
       "kind": "procedure",
-      "name": "journal d'essai : écritures ordonnées avec plafond (note, stamp, stamped, write, flush, writePiece, end)",
+      "name": "Séance dont la langue a été retirée du manifeste : rattrapage, reprise, transcription de la copie de secours",
       "files": [
+        "src/catchup.ts",
         "src/recorder.ts",
-        "src/trace.ts"
+        "src/player.ts",
+        "src/main.ts",
+        "src/transcription.ts",
+        "src/engine/asr.ts",
+        "app/assets/model.json"
       ],
       "model": {
         "inputs": [
-          "événements page et micro",
-          "tranches d'audio",
-          "arrêt"
+          "séance stockée avec language = « de » (ou ja, es…), créée avant e0df3f9"
         ],
         "states": [
-          "prêt",
-          "arrêt engagé (ending)",
-          "clos (closed, verrou rendu)"
+          "interrompue",
+          "rattrapage en cours",
+          "rattrapage en échec",
+          "en cours (reprise)"
         ],
         "effects": [
-          "note : repère en mémoire",
-          "stamp : entrée save dans la copie écrite",
-          "saveSlice/savePiece : fiche stockée",
-          "stamped : entrée en mémoire après réussite"
+          "transcribeFile/transcribeStream avec session.language",
+          "Transcriber.use(language)",
+          "catchUpFailed + bouton « Réessayer le rattrapage »"
         ]
       },
       "obligations": [
         {
           "id": "o01",
-          "statement": "L'entrée d'une écriture est mise dans la copie écrite : le stockage la garde si et seulement si l'écriture réussit.",
+          "statement": "Une séance interrompue se rattrape : l'audio sauvegardé pas encore transcrit l'est, et la progression indique ce qui reste.",
           "source": {
-            "file": "docs/fonctionnement.md",
-            "line": 161
+            "file": "PRODUCT.md",
+            "line": 46
           },
           "source_kind": "declared",
-          "confidence": "high"
+          "confidence": "medium"
         },
         {
           "id": "o02",
-          "statement": "Journal stocké dans la fiche du morceau, 5 000 entrées au plus, troncature signalée.",
+          "statement": "Une séance interrompue peut être reprise.",
           "source": {
-            "file": "docs/fonctionnement.md",
-            "line": 163
+            "file": "PRODUCT.md",
+            "line": 43
           },
           "source_kind": "declared",
           "confidence": "high"
         },
         {
           "id": "o03",
-          "statement": "L'écriture du départ est marquée (departure) ; le rapport dit « départ écrit » si elle a réussi, « départ non écrit » sinon.",
+          "statement": "Après un échec du rattrapage, « Réessayer le rattrapage » relance une tentative qui peut aboutir.",
           "source": {
-            "file": "docs/protocoles/arriere-plan-telephone.md",
-            "line": 63
+            "file": "src/main.ts",
+            "line": 664
           },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o04",
-          "statement": "Un repère « arrêt » est noté dès que l'arrêt commence ; une absence est dite de durée inconnue seulement sans retour ni arrêt notés (lu par le protocole comme un échec de la version web, l. 75).",
-          "source": {
-            "file": "docs/protocoles/arriere-plan-telephone.md",
-            "line": 57
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o05",
-          "statement": "stamp/stamped : l'entrée « save » entre au journal en mémoire après la réussite ; le plafond tient même si un repère est noté pendant l'écriture.",
-          "source": {
-            "file": "src/recorder.ts",
-            "line": 331
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o06",
-          "statement": "Le plafond tient en mémoire comme dans le stockage (test ajouté, n'affirme que la longueur).",
-          "source": {
-            "file": "tests/unit/enregistreur.test.ts",
-            "line": 939
-          },
-          "source_kind": "declared",
-          "confidence": "high"
+          "source_kind": "observed-expectation",
+          "confidence": "medium"
         }
       ],
       "findings": [
         {
-          "id": "logic-p01-101",
-          "kind": "invariant-violation",
-          "severity": "low",
-          "status": "confirmed",
-          "obligation_id": "o01",
-          "evidence": "measured",
-          "confidence": "high",
-          "assumptions": [
-            "constat déjà mesuré par la relecture précédente : repris ici, pas nouveau ; journal en mémoire à 4 999 entrées"
-          ],
-          "counterexample": "Mémoire à 4 999, une écriture part (copie à 5 000 avec son entrée « save »), un repère est noté pendant l'écriture (mémoire à 5 000), l'écriture réussit : stamped() refuse l'entrée ; l'écriture suivante recopie la mémoire et efface l'entrée du stockage. Une écriture réussie sans entrée stockée.",
-          "trace": [
-            "stamp: copie = mémoire + save (5 000)",
-            "note(): mémoire 5 000",
-            "savePiece/saveSlice OK : stockage garde save",
-            "stamped(): refus (plafond)",
-            "écriture suivante : stamp() rend null, copie = mémoire",
-            "stockage : save effacée"
-          ],
-          "file": "src/recorder.ts",
-          "line": 347,
-          "related_audit_bug_id": null
-        },
-        {
-          "id": "logic-p01-102",
-          "kind": "postcondition-violation",
-          "severity": "low",
-          "status": "confirmed",
-          "obligation_id": "o03",
-          "evidence": "measured",
-          "confidence": "high",
-          "assumptions": [
-            "conséquence de logic-p01-101 ; atteinte seulement au plafond (environ 7 h selon trace.ts:33)"
-          ],
-          "counterexample": "S1 : mémoire à 4 998, hidden (4 999) lance l'écriture du départ ; savePiece retenu ; mute pendant l'écriture (5 000) ; l'écriture du départ réussit : stockage avec 1 entrée departure, mémoire 0. Tranche suivante réussie : stockage 0 entrée departure. summarizeTrace : absence until=none, departureSaved=false ; rapport « départ non écrit ».",
-          "trace": [
-            "hidden noté",
-            "writePiece(true) : copie avec departure",
-            "mute noté pendant savePiece",
-            "stamped refuse",
-            "flush : copie = mémoire",
-            "stocké : departure absent",
-            "rapport : départ non écrit"
-          ],
-          "file": "src/recorder.ts",
-          "line": 347,
-          "related_audit_bug_id": null
-        },
-        {
-          "id": "logic-p01-103",
-          "kind": "invariant-violation",
+          "id": "logic-001",
+          "kind": "precondition-violation",
           "severity": "medium",
           "status": "confirmed",
           "obligation_id": "o01",
-          "evidence": "measured",
-          "confidence": "high",
+          "evidence": "reasoned",
+          "confidence": "medium",
           "assumptions": [
-            "une transaction bloquée au-delà de WRITES_TIMEOUT_MS (30 s) finit par aboutir après la clôture ; le comportement « closed » est antérieur au diff, le diff n'y touche pas"
+            "un appareil garde une séance interrompue dont la langue est l'une des douze retirées (créée entre la première mise en ligne du 28 décembre 2026 et e0df3f9)"
           ],
-          "counterexample": "S2 : tranche A retenue (son entrée est dans sa copie), tranche B en file, stop() ; drainWrites expire (arrêt rejeté, verrou rendu, closed=true) ; A aboutit : stamped refuse (closed) ; B part, stamp() rend null (closed), copie = mémoire sans l'entrée de A. Mesuré : 2 tranches stockées, savedSeconds 10, journal stocké [start, stop], aucune entrée « save ». Deux écritures réussies, zéro entrée.",
+          "counterexample": "Séance interrompue stockée avec language = « de » ; ouverture de l'app en e0df3f9.",
           "trace": [
-            "A : stamp OK, saveSlice retenu",
-            "B en file",
-            "end : note(stop), drainWrites expire",
-            "finally : closed=true, release()",
-            "A réussit : stamped refusé",
-            "B : stamp null, copie = mémoire",
-            "stockage : 10 s d'audio, 0 save"
+            "main.ts:689 runCatchUp(session)",
+            "catchup.ts:189 transcribeFile(..., { language: session.language = « de » })",
+            "transcription.ts:79 speech.transcribe({ language: « de » })",
+            "asr.ts:442 this.use(« de »)",
+            "asr.ts:333 languages[« de »] absent : throw « langue inconnue du moteur : de »",
+            "main.ts:703 catchUpFailed, annonce « L'audio sauvegardé n'a pas pu être transcrit. Il est conservé. »",
+            "main.ts:664 « Réessayer le rattrapage » : même entrée, même refus, à chaque essai"
+          ],
+          "file": "src/engine/asr.ts",
+          "line": 333,
+          "related_audit_bug_id": "r1-z01-001"
+        },
+        {
+          "id": "logic-002",
+          "kind": "invariant-violation",
+          "severity": "medium",
+          "status": "risk",
+          "obligation_id": "o02",
+          "evidence": "reasoned",
+          "confidence": "medium",
+          "assumptions": [
+            "la reprise d'une séance en « de » démarre l'enregistrement ; l'effet exact de l'erreur du direct sur l'écran n'a pas été tracé"
+          ],
+          "counterexample": "Reprendre une séance interrompue en « de ».",
+          "trace": [
+            "recorder.ts:493 transcribeStream({ language: recording.session.language = « de » })",
+            "asr.ts:390 transcribeChunkNow → this.use(« de »)",
+            "asr.ts:333 throw",
+            "onUpdate(update.error) : le texte n'arrive pas ; l'audio continue d'être sauvegardé (non vérifié)"
           ],
           "file": "src/recorder.ts",
-          "line": 337,
-          "related_audit_bug_id": null
+          "line": 493,
+          "related_audit_bug_id": "r1-z01-001"
         },
         {
-          "id": "logic-p01-104",
-          "kind": "postcondition-violation",
-          "severity": "low",
+          "id": "logic-003",
+          "kind": "precondition-violation",
+          "severity": "medium",
           "status": "risk",
-          "obligation_id": "o04",
-          "evidence": "measured",
+          "obligation_id": "o01",
+          "evidence": "reasoned",
           "confidence": "medium",
           "assumptions": [
-            "journal plein avant l'arrêt ; la ligne « Journal tronqué » est bien affichée, le lecteur peut donc corriger de lui-même"
+            "importFile crée la séance avant la transcription (constat r1-z01-002, non retracé ici)"
           ],
-          "counterexample": "S1 suite : stop() demandé, état stocké « done », 5 000 entrées, pas de repère « stop » (refusé au plafond). Rapport : « Absence 1 : durée inconnue … départ non écrit … ni retour ni arrêt notés : l'app a pu être arrêtée par le système ». Le protocole (l. 75) lit « ni retour ni arrêt notés » comme un échec de la version web, alors que l'arrêt a été demandé et a abouti.",
+          "counterexample": "Transcrire la copie de secours d'une séance en « de ».",
           "trace": [
-            "plafond atteint",
-            "note(stop) refusé",
-            "summarizeTrace : stop absent, until=none",
-            "traceReport : ligne d'absence affirmative à côté de la ligne de troncature"
+            "player.ts:155 importCopy(file, session.language = « de »)",
+            "main.ts:305 importFile(file, sourceLanguage = « de »)",
+            "asr.ts:442 use(« de ») : throw"
           ],
-          "file": "src/trace.ts",
-          "line": 248,
-          "related_audit_bug_id": null
-        },
-        {
-          "id": "logic-p01-105",
-          "kind": "bounds-error",
-          "severity": "low",
-          "status": "risk",
-          "obligation_id": "o02",
-          "evidence": "measured",
-          "confidence": "high",
-          "assumptions": [
-            "journal complet dont la dernière entrée (écriture finale de l'arrêt) est exactement la 5 000e"
-          ],
-          "counterexample": "P1 : start, 4 997 repères, stop, save final = 5 000 entrées, rien de perdu. summarizeTrace.truncated=true (>=) ; rapport « Journal tronqué à 5000 entrées : la suite du morceau n'est pas notée », et la ligne « clos à la réouverture » serait masquée pour un tel morceau interrompu.",
-          "trace": [
-            "trace.length === MAX_TRACE_EVENTS",
-            "truncated = length >= MAX",
-            "ligne de troncature affichée sans troncature"
-          ],
-          "file": "src/trace.ts",
-          "line": 199,
-          "related_audit_bug_id": null
-        }
-      ]
-    },
-    {
-      "id": "a01",
-      "kind": "algorithm",
-      "name": "numérotation des morceaux (piecesTraceReport)",
-      "files": [
-        "src/trace.ts",
-        "src/diagnostic.ts"
-      ],
-      "model": {
-        "inputs": [
-          "pieces de la séance retenue"
-        ],
-        "states": [],
-        "effects": [
-          "titre « Morceau i sur N » par rang",
-          "UNTRACED si trace absente ou vide"
-        ]
-      },
-      "obligations": [
-        {
-          "id": "o01",
-          "statement": "Chaque morceau est titré par son rang dans la séance (« Morceau 2 sur 3 »).",
-          "source": {
-            "file": "docs/protocoles/arriere-plan-telephone.md",
-            "line": 57
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o02",
-          "statement": "Un morceau « sans journal d'essai » a été enregistré avant cette version, ou aucune de ses écritures n'a réussi.",
-          "source": {
-            "file": "docs/protocoles/arriere-plan-telephone.md",
-            "line": 57
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o03",
-          "statement": "Un morceau « interrompu » sans repère d'arrêt a été clos à la réouverture : le rapport le dit.",
-          "source": {
-            "file": "docs/fonctionnement.md",
-            "line": 163
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        },
-        {
-          "id": "o04",
-          "statement": "Test : rangs 1, 2, 3 sur 3, morceaux sans journal (trace absente ou vide) signalés, rapport sous son titre.",
-          "source": {
-            "file": "tests/unit/journal-essai.test.ts",
-            "line": 282
-          },
-          "source_kind": "declared",
-          "confidence": "high"
-        }
-      ],
-      "findings": [
-        {
-          "id": "logic-a01-101",
-          "kind": "postcondition-violation",
-          "severity": "low",
-          "status": "risk",
-          "obligation_id": "o02",
-          "evidence": "measured",
-          "confidence": "medium",
-          "assumptions": [
-            "la réouverture conserve trace: [] en passant le morceau à « interrupted » (migration non retracée)",
-            "partie enregistreur raisonnée : constructeur trace=[] (recorder.ts:314) puis savePiece au démarrage avant note(start) (l. 395-399)"
-          ],
-          "counterexample": "Morceau de cette version, app arrêtée par le système avant la première tranche (moins de 5 s, sans départ à l'arrière-plan) : la fiche stockée au démarrage porte trace: [] et l'écriture a réussi. P2 : piecesTraceReport donne « Morceau 1 sur 1 : sans journal d'essai (enregistré avant le journal, ou aucune écriture réussie) » ; les deux causes annoncées sont fausses et la ligne « clos à la réouverture » n'apparaît pas.",
-          "trace": [
-            "constructeur : trace = []",
-            "savePiece initial réussi (trace [])",
-            "note(start) en mémoire seulement",
-            "app tuée",
-            "piecesTraceReport : trace vide -> UNTRACED"
-          ],
-          "file": "src/trace.ts",
-          "line": 269,
-          "related_audit_bug_id": null
+          "file": "src/main.ts",
+          "line": 305,
+          "related_audit_bug_id": "r1-z01-002"
         }
       ]
     },
     {
       "id": "p02",
       "kind": "procedure",
-      "name": "ordre de démarrage de la page de diagnostic (boot, showTrace)",
+      "name": "Purge des copies stockées absentes du manifeste après chargement",
       "files": [
-        "src/diagnostic.ts"
+        "src/engine/asr.ts",
+        "src/engine/modelstore.ts",
+        "tests/unit/modele-stockage.test.ts"
       ],
       "model": {
         "inputs": [
-          "ouverture de la page"
+          "manifeste de 3 fichiers ; appareil qui en a 12 de la même révision"
         ],
         "states": [
-          "isolation",
-          "lecture du journal (non attendue)",
-          "environnement",
-          "chargement du modèle",
-          "prêt"
+          "téléchargement (pooled)",
+          "tous stockés",
+          "purge"
         ],
         "effects": [
-          "traceText = « Lecture du journal… »",
-          "listSessions (IndexedDB oui-dire)",
-          "loadModel (Cache API, indépendant)"
+          "fetchCached / ensureStored",
+          "pruneStore(keep = fichiers du manifeste)"
         ]
       },
       "obligations": [
         {
-          "id": "o01",
-          "statement": "La page lit le stockage sans retarder l'affichage de l'environnement ni le chargement du moteur.",
+          "id": "o04",
+          "statement": "Les copies que le manifeste actuel ne référence plus sont supprimées ; celles qu'il référence sont gardées.",
           "source": {
-            "file": "docs/fonctionnement.md",
-            "line": 163
+            "file": "src/engine/modelstore.ts",
+            "line": 55
           },
           "source_kind": "declared",
           "confidence": "high"
         },
         {
-          "id": "o02",
-          "statement": "Le journal ne dépend pas du moteur : il s'affiche même si le modèle ne se charge pas ; ses erreurs s'affichent dans son champ.",
+          "id": "o05",
+          "statement": "La purge ne touche ni les copies d'un autre modèle ni celles d'une autre app de la même origine.",
           "source": {
-            "file": "src/diagnostic.ts",
-            "line": 103
+            "file": "tests/unit/modele-stockage.test.ts",
+            "line": 212
           },
           "source_kind": "declared",
           "confidence": "high"
         },
         {
-          "id": "o03",
-          "statement": "Test e2e : base « oui-dire » retenue, moteur prêt et environnement affiché pendant « Lecture du journal… », puis le journal.",
+          "id": "o06",
+          "statement": "Rien n'est purgé si un fichier du manifeste n'a pas pu être stocké.",
           "source": {
-            "file": "tests/e2e/diagnostic.spec.ts",
-            "line": 109
+            "file": "src/engine/asr.ts",
+            "line": 296
+          },
+          "source_kind": "observed",
+          "confidence": "medium"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "p03",
+      "kind": "algorithm",
+      "name": "Repli de la langue choisie vers le français",
+      "files": [
+        "src/languages.ts",
+        "tests/unit/langues-modele.test.ts"
+      ],
+      "model": {
+        "inputs": [
+          "valeur stockée : de, ja, constructor, vide, stockage refusé"
+        ],
+        "states": [],
+        "effects": [
+          "localStorage.getItem"
+        ]
+      },
+      "obligations": [
+        {
+          "id": "o07",
+          "statement": "chosenLanguage rend une langue de LANGUAGES ; une langue retirée ramène au français.",
+          "source": {
+            "file": "tests/unit/langues-modele.test.ts",
+            "line": 1
           },
           "source_kind": "declared",
           "confidence": "high"
@@ -396,97 +265,48 @@
   "contract_conflicts": [],
   "questions": [
     {
-      "id": "q01",
       "candidate_id": "p01",
-      "description": "Au plafond, quelle règle doit céder : garder l'entrée « save » déjà stockée (et refuser le repère noté pendant l'écriture), ou garder le repère et accepter la perte de l'entrée ? Le test ajouté (enregistreur.test.ts:939) n'affirme que la longueur et accepte les deux ; o01 exige la première.",
-      "source": {
-        "file": "src/recorder.ts",
-        "line": 347
-      }
-    },
-    {
-      "id": "q02",
-      "candidate_id": "p01",
-      "description": "Après clôture sur écritures bloquées (verrou rendu), les écritures en file continuent de modifier la fiche (S2 : 2 tranches écrites après release, sans entrée au journal). Est-ce voulu ? Comportement antérieur au diff, hors périmètre du diff.",
-      "source": {
-        "file": "src/recorder.ts",
-        "line": 472
-      }
-    },
-    {
-      "id": "q03",
-      "candidate_id": "p02",
-      "description": "Si listSessions ne se règle jamais (base bloquée), le champ reste « Lecture du journal… » sans délai ni message ; faut-il un délai qui dise que le stockage ne répond pas ? Le bouton « copier le journal » copie alors ce texte d'attente.",
-      "source": {
-        "file": "src/diagnostic.ts",
-        "line": 107
-      }
+      "description": "Que doivent devenir les séances déjà enregistrées dans une langue retirée ? Pistes : garder « de » au manifeste sans l'afficher (son fichier fr-de est déjà téléchargé) ; pour les autres, proposer de transcrire en français ou en anglais au choix de la personne. ECARTS.md ne tranche pas.",
+      "file": "ECARTS.md",
+      "line": 44
     }
   ],
   "uncovered": [
     {
-      "id": "u01",
       "candidate_id": "p02",
-      "description": "Test e2e de l'ordre de démarrage non exécuté (Playwright exclu par la consigne) ; p02 est raisonné : showTrace non attendu, erreurs capturées dans son try, loadModel utilise la Cache API et non la base « oui-dire ».",
-      "file": "tests/e2e/diagnostic.spec.ts"
+      "description": "Purge concurrente : un onglet resté sur l'ancienne version (14 langues) pendant qu'un onglet de la nouvelle purge les neuf fichiers. L'ancien onglet retéléchargerait le fichier, puis la nouvelle version le purgerait de nouveau. Fenêtre limitée à la mise à jour, non tracée.",
+      "file": "src/engine/asr.ts",
+      "line": 297
     },
     {
-      "id": "u02",
-      "candidate_id": "p01",
-      "description": "Vrai IndexedDB (store.ts, transactions, withPiece) non exercé : S1 et S2 tournent sur les doublures en mémoire, avec une retenue de savePiece ajoutée dans la copie.",
-      "file": "src/store.ts"
-    },
-    {
-      "id": "u03",
-      "candidate_id": "a01",
-      "description": "Passage d'un morceau « recording » à « interrupted » à la réouverture (conservation de trace: []) non retracé ; hypothèse de logic-a01-101.",
-      "file": "src/sessions.ts"
-    },
-    {
-      "id": "u04",
-      "candidate_id": "p01",
-      "description": "Ordre réel des événements visibilitychange / freeze / resume sur iOS et Android non observé.",
-      "file": "src/recorder.ts"
+      "candidate_id": "p02",
+      "description": "La purge du même dossier dans la même révision (fichier retiré du manifeste) n'a pas de test : modele-stockage.test.ts couvre le changement de révision seulement. Le comportement est déduit du code, sans observation dans un navigateur.",
+      "file": "tests/unit/modele-stockage.test.ts",
+      "line": 212
     }
   ],
   "skipped": [
     {
-      "candidate": "CHANGELOG.md",
-      "reason": "texte seulement"
-    },
-    {
-      "candidate": "visual-tests/_results/*",
-      "reason": "résultats de recette, pas de logique"
+      "candidate": "textes de taille (index.html, sw.js, NOTICE, docs)",
+      "reason": "présentation seulement, sans logique"
     }
   ],
+  "evidence_notes": {
+    "p02": "o04 et o06 tenus à la lecture : pruneStore n'est appelé qu'après la résolution de pooled (un échec lève avant la purge) ; keep = storeName de chaque fichier du manifeste, mêmes noms qu'avant (même révision, même sha256), donc aucun retéléchargement. o05 : under() exige le préfixe CACHE_NAME « oui-dire-tiny-modeles-v1 » et le préfixe du dossier du modèle.",
+    "p03": "o07 mesuré par l'exécution du 28 décembre 2026 : le test ajouté échoue avec l'ancienne liste (2 réussis, 1 échec) et passe avec la nouvelle (346 sur 346). Object.hasOwn écarte « constructor »."
+  },
   "impacted_backend": [
     {
-      "endpoint": "recorder:stamped",
-      "reason": "entrée « save » d'une écriture réussie perdue au plafond (départ compris)",
-      "severity": "low"
-    },
-    {
-      "endpoint": "recorder:stamp (closed)",
-      "reason": "écritures réussies après clôture sans entrée, et entrée précédente effacée",
+      "endpoint": "src/engine/asr.ts Transcriber.use",
+      "reason": "logic-001 : une séance en langue retirée ne se rattrape plus, « Réessayer » échoue toujours",
       "severity": "medium"
-    },
-    {
-      "endpoint": "trace:summarizeTrace.truncated",
-      "reason": "troncature annoncée à exactement 5 000 entrées",
-      "severity": "low"
-    },
-    {
-      "endpoint": "trace:piecesTraceReport",
-      "reason": "explication « sans journal » fausse pour un morceau tué avant sa première tranche",
-      "severity": "low"
     }
   ],
   "impacted_ui_routes": [
     {
-      "route": "/diagnostic.html",
-      "reason": "champ « Essai en arrière-plan » : lignes du journal concernées par p01 et a01",
-      "severity": "low"
+      "route": "/#seance",
+      "reason": "logic-001 à 003 : rattrapage, reprise et copie de secours d'une séance en langue retirée",
+      "severity": "medium"
     }
-  ],
-  "evidence_notes": "sondes jetables : scratchpad recette-shipguard/logique (tests/unit/sondes-logique.test.ts S1, S2 ; sonde-pure.ts P1, P2), copie de 64392a5, doublures copiées avec une retenue de savePiece ajoutée"
+  ]
 }

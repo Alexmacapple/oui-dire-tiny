@@ -1,0 +1,59 @@
+{
+  "run_id": "audit-20261228-121416000-e0df3f9a",
+  "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+  "status": "completed",
+  "reset_at": null,
+  "mode": "standard",
+  "fix_mode": false,
+  "scope": {
+    "mode": "diff",
+    "ref": "0656abb"
+  },
+  "moved_legacy_artifacts": [],
+  "entries": [
+    {
+      "run_id": "audit-20261228-121416000-e0df3f9a",
+      "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+      "zone_id": "z01",
+      "round": 1,
+      "agent_id": "r1-z01-a1",
+      "status": "completed",
+      "dispatched_at": "2026-12-28T12:15:00Z",
+      "retry": 0,
+      "artifact": "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z01-r1-r1-z01-a1.json",
+      "superseded_by": null,
+      "worktree_path": ".claude/worktrees/agent-a4d0e410d2b66de00"
+    },
+    {
+      "run_id": "audit-20261228-121416000-e0df3f9a",
+      "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+      "zone_id": "z02",
+      "round": 1,
+      "agent_id": "r1-z02-a1",
+      "status": "completed",
+      "dispatched_at": "2026-12-28T12:15:00Z",
+      "retry": 0,
+      "artifact": "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z02-r1-r1-z02-a1.json",
+      "superseded_by": null,
+      "worktree_path": ".claude/worktrees/agent-a9524ee8edf06dfa6"
+    },
+    {
+      "run_id": "audit-20261228-121416000-e0df3f9a",
+      "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+      "zone_id": "z03",
+      "round": 1,
+      "agent_id": "r1-z03-a1",
+      "status": "completed",
+      "dispatched_at": "2026-12-28T12:15:00Z",
+      "retry": 0,
+      "artifact": "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z03-r1-r1-z03-a1.json",
+      "superseded_by": null,
+      "worktree_path": ".claude/worktrees/agent-a3535731fe9c8d594"
+    }
+  ],
+  "accepted_artifacts": [
+    "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z01-r1-r1-z01-a1.json",
+    "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z03-r1-r1-z03-a1.json",
+    "visual-tests/_results/runs/audit-20261228-121416000-e0df3f9a/zone-z02-r1-r1-z02-a1.json"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "run_id": "audit-20261228-121416000-e0df3f9a",
+  "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+  "zone_id": "z03",
+  "agent_id": "r1-z03-a1",
+  "zone": "tests/",
+  "round": 1,
+  "files_audited": 7,
+  "files_read": {
+    "full": [
+      "tests/captures/captures.spec.ts",
+      "tests/coexistence/coexistence.spec.ts",
+      "tests/comparaison/corpus.ts",
+      "tests/hebergement/hebergement.spec.ts",
+      "tests/hebergement/playwright.config.ts",
+      "tests/unit/langues-modele.test.ts",
+      "src/languages.ts",
+      "app/assets/model.json"
+    ],
+    "diff_only": [
+      "tests/unit/moteur-tinyasr.test.ts"
+    ],
+    "not_read": []
+  },
+  "duration_ms": 420000,
+  "bugs": [
+    {
+      "id": "r1-z03-001",
+      "severity": "low",
+      "category": "other",
+      "subcategory": "commentaire-volume-telechargement-faux",
+      "file": "tests/hebergement/hebergement.spec.ts",
+      "line": 3,
+      "title": "Le volume annoncé (environ 100 Mo par navigateur) est sous-estimé de moitié",
+      "description": "Observation : l'en-tête annonce que la suite télécharge « environ 100 Mo par navigateur ». Obtenu par lecture du code et calcul sur les tailles de app/assets/model.json : chaque test ouvre un contexte neuf (fixture page de Playwright), donc rien n'est réutilisé d'un test à l'autre. Le petit fichier VAD (1,9 Mo) est pris trois fois, le gros fichier en-ru-uk.tzf.gz (33,4 Mo) est coupé au tiers puis repris ou retéléchargé dans trois tests (environ 33 à 45 Mo chacun), et le premier lancement prend les trois fichiers (67,6 Mo). Total calculé : environ 196 Mo dans Chromium (reprise en 206) et 207 Mo dans WebKit (reprise en 200, fichier entier). Condition : toute exécution de la suite d'hébergement. Impact : documentation trompeuse pour qui estime le coût réseau ou la durée avant de lancer la suite ; aucun effet sur les assertions. Incertitude : les octets réellement transférés n'ont pas été mesurés (suite non lancée, consigne d'audit), le calcul suppose que la coupure tombe au tiers comme le code le demande.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Remplacer « environ 100 Mo » par « environ 200 Mo » dans un commentaire, sans effet sur le code exécuté.",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": null,
+      "confidence": "high",
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z03-002",
+      "severity": "low",
+      "category": "other",
+      "subcategory": "commentaire-volume-telechargement-faux",
+      "file": "tests/hebergement/playwright.config.ts",
+      "line": 2,
+      "title": "Même sous-estimation du volume (100 Mo au lieu d'environ 200 Mo) dans la config",
+      "description": "Observation : le commentaire de tête de la configuration répète « environ 100 Mo par navigateur ». Obtenu par lecture du code, avec le même calcul que pour r1-z03-001 (environ 196 Mo dans Chromium, 207 Mo dans WebKit, deux projets configurés, donc environ 400 Mo pour une exécution complète). Condition : lancement de npx playwright test -c tests/hebergement/playwright.config.ts. Impact : estimation erronée du coût réseau avant lancement ; aucun effet fonctionnel. Incertitude : volume calculé, non mesuré.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Correction d'un chiffre dans un commentaire, sans effet sur la configuration.",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": null,
+      "confidence": "high",
+      "verification_score": null,
+      "verified": null
+    }
+  ]
+}

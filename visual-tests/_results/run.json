@@ -1,46 +1,50 @@
 {
   "schema_version": "1.0",
-  "run_id": "run-20261211-recette-f34368a",
-  "timestamp": "2026-12-11T15:40:52Z",
+  "run_id": "run-20261228T121330Z",
+  "timestamp": "2026-12-28T12:13:30Z",
   "scope": {
     "type": "diff",
-    "value": "84cb9e9",
-    "base_sha": "84cb9e9",
-    "head_sha": "64392a54852df74e8bec5135a8850b03f5410c79"
+    "value": "0656abb",
+    "base_sha": "0656abb10762890668eccbf17c150af665b64ee5",
+    "head_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b"
   },
   "lanes": {
     "audit": {
       "status": "ran",
       "result": "visual-tests/_results/audit-results.json",
-      "reason": "0 critique/élevé, 7 moyens, 17 faibles (2 nouveaux), risque 10/100 ; une zone auditée sans sous-agent"
+      "run_id": "audit-20261228-121416000-e0df3f9a",
+      "reason": "14 constats (4 moyens, 10 faibles), risque 9/100, dispatch completed"
+    },
+    "user_rules": {
+      "status": "ran",
+      "result": "rapport-regles.md (hors dépôt, dossier temporaire de la session, non publié)",
+      "reason": "5 décisions : 3 utiles, 1 mal faite (R03 séances en langue retirée), 1 indéterminée (R05 test mémoire)"
     },
     "logic": {
       "status": "ran",
       "result": "visual-tests/_results/logic-results.json",
-      "reason": "3 violations (1 medium antérieure au diff, 2 low), 3 risques, 3 questions, 4 non couverts"
+      "reason": "1 violation confirmée (logic-001), 2 risques, 1 question, 2 non couverts ; raisonné"
     },
     "boundary": {
-      "status": "ran",
-      "result": "visual-tests/_results/boundary-results.json",
-      "reason": "2 constats faibles préexistants (sortie : agent utilisateur et fins d'énoncés dans le journal copié)"
+      "status": "not-applicable",
+      "reason": "aucune nouvelle sortie réseau, identité ou exécution de données reçues : le diff retire neuf URL du manifeste, la CSP et les hôtes sont inchangés"
     },
     "process": {
       "status": "ran",
       "result": "visual-tests/_results/process-results.json",
-      "reason": "3 unités changées, 0 erreur nouvelle, 0 surprise ; 6 mesurées, 3 raisonnées"
-    },
-    "user_rules": {
-      "status": "ran",
-      "result": "scratchpad recette-shipguard/regles/rapport-regles.md",
-      "reason": "3 règles, aucune ne bloque l'action ; R1 efface une entrée stockée au plafond (mineur) ; e2e non rejoué"
+      "reason": "6 unités, 6 changements dont 2 nouvelles erreurs, 0 surprise ; 8 raisonnées, 6 mesurées"
     },
     "visual": {
       "status": "skipped",
-      "reason": "exclusion demandée : une suite Playwright npm test tourne sur ce dépôt, ni build ni navigateur"
+      "reason": "aucun manifeste de scénario visuel dans visual-tests/ ; remplacé par la sonde Chromium du site en ligne (menu Anglais/Français, 3 fichiers, Prête hors connexion) ; une suite Playwright d'un autre projet (ay11) tourne sur la machine"
     },
     "crawl": {
       "status": "not-applicable",
       "reason": "crawl is a CLI recette lane (shipguard run) — not part of the diff pipeline"
     }
+  },
+  "dashboard": {
+    "status": "error",
+    "reason": "shipguard review --serve : code 3, visual-tests/_config.yaml absent (aucune découverte visuelle dans ce dépôt) ; fichiers copiés par la CLI retirés. Résultats lisibles dans audit-results.json, logic-report.md, process-report.md et le rapport des règles."
   }
 }

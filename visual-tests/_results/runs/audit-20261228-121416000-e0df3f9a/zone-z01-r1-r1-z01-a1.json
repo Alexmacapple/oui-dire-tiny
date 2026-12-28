@@ -1,0 +1,123 @@
+{
+  "run_id": "audit-20261228-121416000-e0df3f9a",
+  "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+  "zone_id": "z01",
+  "agent_id": "r1-z01-a1",
+  "zone": "app/index.html",
+  "round": 1,
+  "files_audited": 9,
+  "files_read": {
+    "full": [
+      "app/sw.js",
+      "app/assets/model.json",
+      "app/diagnostic.html",
+      "src/languages.ts",
+      "src/config.ts",
+      "src/transcription.ts",
+      "scripts/fetch-model.mjs"
+    ],
+    "diff_only": [
+      "app/index.html",
+      "src/main.ts"
+    ],
+    "not_read": []
+  },
+  "duration_ms": 90000,
+  "bugs": [
+    {
+      "id": "r1-z01-001",
+      "severity": "medium",
+      "category": "integration",
+      "subcategory": "migration-donnees-langue-retiree",
+      "file": "app/assets/model.json",
+      "line": 6,
+      "title": "Séances existantes dans une langue retirée : rattrapage et reprise impossibles",
+      "description": "Observation (lecture de code) : le commit retire de model.json les entrées de langue de, es, it, pt, ja, zh, ko, ar, el, nl, pl, vi. Le moteur refuse toute langue absente de cette table : Transcriber.use() lève « langue inconnue du moteur : <code> » (src/engine/asr.ts:333). Or une séance enregistrée garde sa langue de démarrage (session.language, src/sessions.ts:47) et trois chemins la transmettent telle quelle au moteur, sans validation ni repli : le rattrapage (src/catchup.ts:189, language: session.language), la reprise d'un enregistrement (src/recorder.ts:493, language: recording.session.language) et la transcription de la copie de secours (src/player.ts:155 puis src/main.ts:305). Seul chosenLanguage() (réglage des prochaines séances) a reçu un repli vers le français ; aucune migration des séances stockées n'existe. Condition de déclenchement : un appareil qui a utilisé la version publiée précédente (14 langues) et qui garde une séance en allemand, japonais, etc. avec de l'audio non transcrit, ou que l'on reprend. Impact : le rattrapage échoue avec un message technique, la reprise produit un direct en erreur à chaque énoncé (live.ts:413 journalise et relance), la copie de secours ne se transcrit pas. L'audio n'est pas perdu. Cas aggravant : l'allemand avait son fichier (models/fr-de.tzf.gz), toujours téléchargé ; garder l'entrée \"de\" dans model.json sans la proposer au menu suffirait pour ces séances. ECARTS.md (« Deux langues au lieu de quatorze ») ne traite que le réglage stocké, pas les séances. Reproduction proposée, non exécutée : créer en IndexedDB une séance language \"de\" avec un arriéré, ouvrir l'app, constater l'échec du rattrapage. Incertitude : nombre réel d'appareils concernés inconnu (version précédente publiée le même jour).",
+      "fix_tier": "human-only",
+      "fix_tier_reason": "Décision produit : garder des langues cachées dont le fichier est présent (de), retranscrire en français, ou bloquer avec un message clair ; touche aussi catchup.ts, recorder.ts et player.ts hors zone.",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": {
+        "claim": "Aucun code ne valide ni ne migre session.language contre les langues du manifeste avant de l'envoyer au moteur.",
+        "complete": true,
+        "scope": ["src/**/*.ts hors src/engine (lecture), src/engine/asr.ts (contrat)"],
+        "exclusions": ["tests/", "dist compilé"],
+        "searches": [
+          {"query": "session.language|\\.language \\?\\?", "mode": "regex", "matches": ["src/main.ts:210", "src/main.ts:349", "src/main.ts:356", "src/main.ts:444", "src/main.ts:548", "src/main.ts:945", "src/player.ts:155", "src/catchup.ts:189", "src/recorder.ts:493", "src/transcription.ts:80", "src/transcription.ts:88", "src/sessions.ts:347"]},
+          {"query": "LANGUAGES|known(", "mode": "regex", "matches": ["src/main.ts:13", "src/main.ts:731", "src/languages.ts:7", "src/languages.ts:15", "src/languages.ts:21", "src/languages.ts:28", "src/languages.ts:37"]}
+        ],
+        "inspected_files": ["src/catchup.ts", "src/recorder.ts", "src/player.ts", "src/main.ts", "src/sessions.ts", "src/engine/asr.ts", "src/languages.ts", "ECARTS.md"]
+      },
+      "confidence": "medium",
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z01-002",
+      "severity": "medium",
+      "category": "input-validation",
+      "subcategory": "langue-source-non-validee",
+      "file": "src/main.ts",
+      "line": 305,
+      "title": "La copie de secours crée une séance dans une langue que le moteur refuse",
+      "description": "Observation (lecture de code) : importChosenFile(file, sourceLanguage) passe sourceLanguage ?? chosenLanguage() à importFile sans vérifier qu'elle figure dans LANGUAGES. sourceLanguage vient de player.ts:155 (session.language de la séance d'origine). Pour une séance d'origine dans une langue retirée (de, ja…), une nouvelle séance est créée et enregistrée avec cette langue, puis son rattrapage échoue (« langue inconnue du moteur »). Le repli vers le français appliqué à chosenLanguage() ne s'applique pas ici. Condition : séance antérieure au commit dans une langue retirée, avec une copie de secours. Impact : une séance supplémentaire non transcriptible est créée et ouverte. Reproduction proposée, non exécutée. Instance distincte du constat r1-z01-001, au point d'entrée situé dans la zone.",
+      "fix_tier": "test-first",
+      "fix_tier_reason": "Change le comportement (repli ou refus d'une langue inconnue) ; un test unitaire peut d'abord échouer avec sourceLanguage \"de\".",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": null,
+      "confidence": "medium",
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z01-003",
+      "severity": "low",
+      "category": "logic-error",
+      "subcategory": "nom-de-langue-affiche-en-code",
+      "file": "src/languages.ts",
+      "line": 37,
+      "title": "Une ancienne séance affiche le code brut de sa langue (« de ») au lieu du nom",
+      "description": "Observation (lecture de code) : languageName(code) rend LANGUAGES[code] si la langue est connue, sinon le code lui-même. LANGUAGES ne contient plus que en et fr ; la fiche d'une séance (src/main.ts:548, élément session-language) affiche donc « de », « ja », « zh » pour une séance créée avant le commit, au lieu de « Allemand », « Japonais », « Chinois ». Condition : séance antérieure dans une langue retirée. Impact : libellé incompréhensible pour l'utilisateur et lu tel quel par VoiceOver ; aucune perte de données.",
+      "fix_tier": "test-first",
+      "fix_tier_reason": "Ajouter une table de noms d'affichage distincte des langues proposées change le rendu ; vérifiable par un test unitaire de languageName(\"de\").",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": null,
+      "confidence": "high",
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z01-004",
+      "severity": "low",
+      "category": "other",
+      "subcategory": "miroir-local-perime",
+      "file": "scripts/fetch-model.mjs",
+      "line": 51,
+      "title": "Le miroir local garde les neuf fichiers retirés du manifeste (environ 320 Mo)",
+      "description": "Observation (lecture de code) : fetch-model.mjs ne parcourt que model.files et ne supprime que les fichiers temporaires .part ; il ne retire jamais un fichier de models/tinyasr/models/ qui n'est plus dans le manifeste. Sur un poste qui avait le miroir des douze fichiers, les neuf modèles retirés (en-es-it-pt, ar, zh, ko, el, ja, nl-sv-no-da-is-af, pl-cs-sk, vi, environ 320 Mo au total d'après l'ancien manifeste) restent sur le disque et restent servis par le serveur de test sous models/. Contrairement à l'app (pruneStore dans src/engine/asr.ts:297), le script n'a pas d'équivalent. Impact : espace disque perdu, et un test qui demanderait un fichier retiré trouverait encore une réponse 200 localement (masque une régression). Aucune casse observée.",
+      "fix_tier": "human-only",
+      "fix_tier_reason": "Suppression de fichiers sur le poste du développeur : action destructive à décider explicitement.",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "negative_evidence": {
+        "claim": "fetch-model.mjs ne supprime aucun fichier du miroir absent du manifeste.",
+        "complete": true,
+        "scope": ["scripts/fetch-model.mjs"],
+        "exclusions": [],
+        "searches": [
+          {"query": "rmSync|unlink|readdir", "mode": "regex", "matches": ["scripts/fetch-model.mjs:5 (import)", "scripts/fetch-model.mjs:65 rmSync(tmp)", "scripts/fetch-model.mjs:74 rmSync(tmp)"]}
+        ],
+        "inspected_files": ["scripts/fetch-model.mjs"]
+      },
+      "confidence": "medium",
+      "verification_score": null,
+      "verified": null
+    }
+  ]
+}

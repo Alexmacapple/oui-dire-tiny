@@ -1,0 +1,273 @@
+{
+  "run_id": "audit-20261228-121416000-e0df3f9a",
+  "base_sha": "e0df3f9afa5e3d66041d197894731b421d3a3d8b",
+  "zone_id": "z02",
+  "agent_id": "r1-z02-a1",
+  "zone": "tests/e2e/",
+  "round": 1,
+  "files_audited": 7,
+  "files_read": {
+    "full": [
+      "tests/e2e/dictee.spec.ts",
+      "tests/e2e/en-ligne.spec.ts",
+      "tests/e2e/langues.spec.ts",
+      "tests/e2e/moteur.spec.ts",
+      "tests/e2e/premier-lancement.spec.ts",
+      "tests/e2e/rattrapage-long.spec.ts",
+      "tests/e2e/seance.spec.ts"
+    ],
+    "diff_only": [],
+    "not_read": []
+  },
+  "duration_ms": 900000,
+  "bugs": [
+    {
+      "id": "r1-z02-001",
+      "severity": "medium",
+      "category": "logic-error",
+      "subcategory": "witness-no-longer-matches-scenario",
+      "file": "tests/e2e/langues.spec.ts",
+      "line": 86,
+      "title": "Le témoin calibre l'allemand lu en français, plus le cas anglais restant",
+      "description": "Observation (lecture du code) : l'en-tête (l. 3-4) et le commentaire de MAX_LANGUAGE_ERROR (l. 18-22) affirment qu'un moteur resté sur la langue d'avant échoue au seuil de 50 %, ce que le test témoin doit prouver. Le témoin (l. 86-98) importe toujours langues/de.wav en français. Depuis e0df3f9, la seule transition offerte est fr <-> en : le moteur « resté sur la langue d'avant » transcrirait un extrait anglais avec le modèle fr-de en français. Aucun test ne montre qu'un extrait anglais lu en français dépasse 0,5 de WER (recherche ci-dessous). Condition : un moteur dont l'état annonce en/en-ru-uk alors que le décodage reste en français. Seul le contrôle du texte est indépendant de l'état déclaré, et son seuil n'est plus étalonné pour l'anglais. Impact : un défaut de ce type passerait si l'anglais décodé en français restait sous 50 % de WER. Ce point n'a pas été mesuré : la suite n'a pas été lancée, donc l'impact réel reste incertain. Changement non détecté : asr.ts renseigne state.model et state.recognized d'après la demande, sans recharger le modèle.",
+      "fix_tier": "test-first",
+      "fix_tier_reason": "Ajouter un témoin anglais lu en français, puis vérifier par exécution qu'il dépasse le seuil avant de s'y fier ; le seuil peut demander un réglage.",
+      "negative_evidence": {
+        "claim": "Aucun test e2e ne transcrit l'extrait anglais avec la langue française pour étalonner MAX_LANGUAGE_ERROR",
+        "complete": true,
+        "scope": [
+          "tests/",
+          "src/"
+        ],
+        "exclusions": [
+          "tests/fixtures/ (données)"
+        ],
+        "searches": [
+          {
+            "query": "MAX_LANGUAGE_ERROR",
+            "mode": "literal",
+            "matches": [
+              "tests/e2e/langues.spec.ts:23",
+              "tests/e2e/langues.spec.ts:62",
+              "tests/e2e/langues.spec.ts:97"
+            ]
+          },
+          {
+            "query": "témoin",
+            "mode": "literal",
+            "matches": [
+              "tests/e2e/langues.spec.ts:86 (de en fr)",
+              "tests/support/app.ts (garde réseau)",
+              "tests/unit/wer.test.ts:1",
+              "tests/unit/journal-essai.test.ts:148",
+              "tests/e2e/hors-connexion.spec.ts:106",
+              "tests/e2e/installation.spec.ts:51"
+            ]
+          },
+          {
+            "query": "importClip(page, \"en\")|langues/en",
+            "mode": "regex",
+            "matches": [
+              "tests/e2e/langues.spec.ts (toujours avec la langue en choisie)",
+              "tests/e2e/moteur.spec.ts:287,334 (langue en)"
+            ]
+          }
+        ],
+        "inspected_files": [
+          "tests/e2e/langues.spec.ts",
+          "tests/e2e/moteur.spec.ts"
+        ]
+      },
+      "confidence": "medium",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-002",
+      "severity": "medium",
+      "category": "logic-error",
+      "subcategory": "weakened-assertion",
+      "file": "tests/e2e/moteur.spec.ts",
+      "line": 220,
+      "title": "Mémoire du moteur : premier tour exclu et deux chargements par tour",
+      "description": "Observation (lecture du diff) : avant e0df3f9, le test exigeait memory[0] == memory[1] == memory[2] sur trois tours des quatorze langues, soit plusieurs dizaines de chargements de fichiers. Il fait maintenant quatre tours de deux langues. Il exige seulement memory[1] == memory[2] == memory[3] et accepte toute croissance entre le premier et le deuxième tour, présentée comme l'échauffement de l'allocateur. Rien ne vérifie cette explication : ni borne sur la croissance du premier tour, ni mesure citée. Les tours comparés ne comptent plus que six chargements. Condition : une fuite par chargement plus petite que la marge laissée par le premier tour, ou une fuite qui n'apparaît qu'au second chargement d'un même fichier. Impact : la mémoire WebAssembly ne grandit que par pages de 64 Kio et ne rétrécit jamais, donc ce test détecte moins bien une fuite de modèle non libéré. Le gain réel de sensibilité n'a pas été mesuré, d'où la confiance faible. AGENTS.md interdit d'affaiblir un test. Changement non détecté : asr.ts garde une copie du modèle précédent jusqu'au chargement suivant, ce qui donne une croissance au tour 0->1 puis un plateau.",
+      "fix_tier": "human-only",
+      "fix_tier_reason": "Le choix entre borner la croissance du premier tour, augmenter le nombre de tours ou revenir à l'égalité dépend d'une mesure qu'Alex doit valider (règle « aucun test affaibli »).",
+      "negative_evidence": null,
+      "confidence": "low",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-003",
+      "severity": "low",
+      "category": "dead-code",
+      "subcategory": "removed-language-branches",
+      "file": "tests/e2e/langues.spec.ts",
+      "line": 30,
+      "title": "Branches zh/ja et import cer morts dans langues.spec.ts",
+      "description": "Observation (lecture du code et de app/assets/model.json) : MODEL.languages ne contient plus que fr et en. Pourtant, errorRate (l. 30), l'unité CER/WER de expectRecognized (l. 55) et la boucle de la l. 82, qui vérifie l'absence d'espaces dans une écriture sans espaces, testent toujours [\"zh\", \"ja\"].includes(code). Ces branches ne peuvent plus être prises, car les codes viennent de Object.keys(MODEL.languages) ou des littéraux fr/en/de. L'import cer (l. 12) ne sert plus qu'à la branche morte. Impact : du code mort, et une assertion de la l. 82 qui ne s'exécute jamais et laisse croire que les écritures sans espaces sont couvertes. Aucun effet sur le résultat des tests.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Supprimer les branches zh/ja et l'import cer ; aucune assertion exécutée ne change.",
+      "negative_evidence": {
+        "claim": "Aucune langue zh ou ja n'atteint ces branches dans langues.spec.ts",
+        "complete": true,
+        "scope": [
+          "tests/e2e/langues.spec.ts",
+          "app/assets/model.json"
+        ],
+        "exclusions": [],
+        "searches": [
+          {
+            "query": "\"zh\", \"ja\"",
+            "mode": "literal",
+            "matches": [
+              "tests/e2e/langues.spec.ts:30",
+              "tests/e2e/langues.spec.ts:55",
+              "tests/e2e/langues.spec.ts:82"
+            ]
+          },
+          {
+            "query": "\\bcer\\b",
+            "mode": "regex",
+            "matches": [
+              "tests/e2e/langues.spec.ts:12 (import)",
+              "tests/e2e/langues.spec.ts:30 (branche morte)"
+            ]
+          }
+        ],
+        "inspected_files": [
+          "tests/e2e/langues.spec.ts",
+          "app/assets/model.json"
+        ]
+      },
+      "confidence": "high",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-004",
+      "severity": "low",
+      "category": "dead-code",
+      "subcategory": "unused-import",
+      "file": "tests/e2e/rattrapage-long.spec.ts",
+      "line": 7,
+      "title": "Import chooseLanguage inutilisé après la suppression du test zh/ja",
+      "description": "Observation (grep -c) : chooseLanguage n'apparaît qu'une fois dans rattrapage-long.spec.ts, à la ligne d'import. Son seul usage était la boucle zh/ja supprimée par e0df3f9. tsconfig.test.json n'active pas noUnusedLocals, donc `npm run check` ne le signale pas. Impact : import mort, sans effet sur l'exécution.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Retirer le nom de la liste d'import.",
+      "negative_evidence": {
+        "claim": "chooseLanguage n'est pas utilisé dans rattrapage-long.spec.ts",
+        "complete": true,
+        "scope": [
+          "tests/e2e/rattrapage-long.spec.ts"
+        ],
+        "exclusions": [],
+        "searches": [
+          {
+            "query": "\\bchooseLanguage\\b",
+            "mode": "regex",
+            "matches": [
+              "tests/e2e/rattrapage-long.spec.ts:7 (import seulement)"
+            ]
+          }
+        ],
+        "inspected_files": [
+          "tests/e2e/rattrapage-long.spec.ts",
+          "tsconfig.test.json"
+        ]
+      },
+      "confidence": "high",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-005",
+      "severity": "low",
+      "category": "logic-error",
+      "subcategory": "branch-never-taken",
+      "file": "tests/e2e/moteur.spec.ts",
+      "line": 208,
+      "title": "Le cas « même fichier, pas de rechargement » n'est plus exercé ici",
+      "description": "Observation (lecture du code) : la boucle parcourt en puis fr, dont les fichiers diffèrent (en-ru-uk, fr-de), et le modèle chargé à l'ouverture est fr. La condition `file !== loaded` est donc toujours vraie, et le commentaire « un chargement seulement quand le fichier change » n'est plus mis à l'épreuve sur son versant « pas de rechargement ». Changement non détecté par ce test : un moteur qui recharge le modèle à chaque changement de langue, même dans le même fichier. Ce cas est couvert ailleurs, par le test unitaire tests/unit/moteur-tinyasr.test.ts:445 (« changer de langue dans le même fichier de modèle ne recharge rien »). L'impact se limite donc à une assertion dont la promesse dépasse ce qu'elle vérifie.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Ajuster le commentaire, ou l'assertion, à ce que deux langues dans deux fichiers permettent de vérifier.",
+      "negative_evidence": null,
+      "confidence": "high",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-006",
+      "severity": "low",
+      "category": "logic-error",
+      "subcategory": "lower-bound-instead-of-exact",
+      "file": "tests/e2e/en-ligne.spec.ts",
+      "line": 34,
+      "title": "« trois fichiers distincts » vérifié par >= 3 chemins Hugging Face quelconques",
+      "description": "Observation (lecture du code) : le message annonce trois fichiers distincts du modèle, mais l'assertion compte les chemins distincts de toute requête vers huggingface.co et accepte n'importe quel nombre supérieur ou égal à 3. Elle ne compare pas ces chemins aux trois fichiers de app/assets/model.json. Condition : l'app saute un fichier, par exemple en-ru-uk, et fait une autre requête vers huggingface.co (API, manifeste, URL de révision différente). Le test passerait alors. Ce défaut existait déjà avec >= 12 et n'a pas été introduit par e0df3f9 ; il pèse plus à trois fichiers, où un écart d'un fichier représente un tiers du modèle. Il s'agit d'un test de fumée lancé à part, sans exécution ici.",
+      "fix_tier": "test-first",
+      "fix_tier_reason": "Comparer l'ensemble des chemins aux fichiers du manifeste suppose de connaître la forme exacte des URL publiées (resolve/<révision>/...), à vérifier par une exécution en ligne.",
+      "negative_evidence": null,
+      "confidence": "medium",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-007",
+      "severity": "low",
+      "category": "other",
+      "subcategory": "fragile-threshold",
+      "file": "tests/e2e/premier-lancement.spec.ts",
+      "line": 64,
+      "title": "Tolérance de la barre à 1 Mo contre un total arrondi : marge de 0,1 Mo",
+      "description": "Observation (lecture de src/main.ts:101-103 et 1121-1126, calcul) : la barre vaut got/total, avec total = 67 612 389 octets. Le libellé arrondit got/1e6 à l'unité, et le test multiplie la barre par 68, total arrondi, non par 67,61. L'écart attendu vaut got_Mo x (68/67,612 - 1) plus l'arrondi du libellé, soit environ 0,39 + 0,5 = 0,89 Mo en fin de téléchargement, pour un seuil de 1. Le test passe donc avec seulement 0,11 Mo de marge. Cette marge n'existe que parce que l'arrondi de 67,6 à 68 est faible : un manifeste dont la taille tombe juste sous x,5 Mo ferait échouer le test sans défaut de l'app. Inversement, la tolérance relative passe de 0,5 % de la plage (toBeCloseTo à 2 décimales) à 1,47 %. Une barre fausse de 1 % passerait désormais, par exemple si bar.max ne comptait que les fichiers des modèles de langue sans le VAD (1,9 Mo, soit 2,9 %, encore détecté ; un écart de moins de 1 Mo ne l'est plus). Calcul fait à la main, non exécuté.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Calculer la proportion attendue d'après le total exact de model.json (somme des tailles) plutôt que d'après 68.",
+      "negative_evidence": null,
+      "confidence": "medium",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    },
+    {
+      "id": "r1-z02-008",
+      "severity": "low",
+      "category": "other",
+      "subcategory": "stale-comment",
+      "file": "tests/e2e/langues.spec.ts",
+      "line": 19,
+      "title": "Commentaire de MAX_LANGUAGE_ERROR resté sur les extraits des 13 langues",
+      "description": "Observation (lecture du code) : le commentaire de la l. 19-22 parle des langues « hors du français » au pluriel et cite « 0 à 33 % d'erreurs sur ces extraits », mesure faite sur l'ancien jeu de treize langues étrangères. Désormais, seul l'anglais utilise ce seuil. La justification chiffrée ne décrit plus le cas réel et n'est pas reliée à une mesure de l'extrait anglais. Impact : documentation trompeuse sur la marge réelle du seuil, sans effet sur l'exécution.",
+      "fix_tier": "mechanical",
+      "fix_tier_reason": "Remplacer la fourchette par la mesure de l'extrait anglais (docs/comparaison-moteurs.md) ou la retirer.",
+      "negative_evidence": null,
+      "confidence": "medium",
+      "fix_applied": false,
+      "fix_commit": "",
+      "fix_evidence": null,
+      "verification_score": null,
+      "verified": null
+    }
+  ]
+}
