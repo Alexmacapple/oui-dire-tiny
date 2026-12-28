@@ -105,6 +105,8 @@ Preuve : la suite de tests d'Ouï-dire passe sur Ouï-dire Tiny, scénario par s
 - `.gitignore` : `*.tzf`, `*.tzf.gz`, `*.onnx`, `*.onnx.gz` (aucun fichier de modèle n'est versionné, quelle que soit sa taille) et `.rust/`. Le `Cargo.lock` de `vendor/tinyasr/` est ignoré par le `.gitignore` de l'amont : TinyASR n'ayant aucune dépendance, il ne verrouille rien.
 - `.github/workflows/pages.yml` : une étape `npm run install-rust` avant le build.
 
+**Reconstruction depuis un clone propre.** Un `git clone` du dépôt commité, auquel seule la chaîne Rust du poste est apportée : `npm ci --ignore-scripts`, `npm run check`, `npm run test:unit` (345 passés sur 345) et `npm run build` réussissent, et les quatre binaires y sont recompilés depuis `vendor/tinyasr/`. Sur le site construit dans ce clone, avec le miroir des modèles, 84 tests de navigateur passent sur 84 (moteur, dictée et langues, dans Chromium et dans WebKit). Limite : les binaires compilés dans deux dossiers différents ont la même taille et ne contiennent aucun chemin du poste, mais pas la même empreinte ; au même endroit, deux builds donnent la même version du site. La cause n'est pas établie ; hypothèse à vérifier : Cargo dérive l'identifiant d'une crate du chemin absolu de ses sources.
+
 ## Tests
 
 Aucun test n'est supprimé ni sauté. Les fichiers de test d'Ouï-dire se répartissent ainsi.
