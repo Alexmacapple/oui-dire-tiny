@@ -1,29 +1,46 @@
-Ouï-dire
+Ouï-dire Tiny
 Transcription de la parole en texte, sur l'appareil et hors connexion.
+Variante d'Ouï-dire (https://github.com/Alexmacapple/oui-dire) dont le moteur de transcription est TinyASR.
 
-Ce logiciel est distribué sous licence Apache, version 2.0 (voir LICENSE).
+Ce logiciel est distribué sous licence publique générale GNU, version 3 ou toute version ultérieure
+(GPL-3.0-or-later, voir LICENSE). Le site publié contient TinyASR compilé en WebAssembly : le code source
+correspondant, celui de TinyASR compris (vendor/tinyasr/), et de quoi tout reconstruire (scripts/,
+rust-toolchain.toml, README.md) sont dans le dépôt https://github.com/Alexmacapple/oui-dire-tiny.
 
 Il reprend et adapte du code et des ressources de tiers :
+
+TinyASR
+  Auteur : Telegram (le projet se présente sous ce nom ; ses modèles sont publiés par l'organisation
+  TelegramMessenger sur Hugging Face)
+  Source : https://github.com/dkaraush/tinyasr, commit 39021c5372df3d311c9968583c60331e03ab097b
+  Licence : GPL-3.0-or-later, modèles compris
+  Le code source est intégré sans modification dans vendor/tinyasr/, sans ses modèles ni ses binaires. Le build le
+  compile en WebAssembly (scripts/build-wasm.mjs) ; les binaires sont servis par le site (vendor/tinyasr/*.wasm).
+  Les modèles ne sont pas distribués avec ce logiciel : l'app télécharge onze fichiers .tzf.gz et le fichier de
+  détection de parole depuis https://huggingface.co/TelegramMessenger/TinyASR, révision
+  7a22af6ecb5b28aab96afb92be6b528b079a4d7d (387 617 687 octets, environ 388 Mo), chacun contrôlé par taille et
+  sha256 (app/assets/model.json). Ils sont utilisés tels quels.
+  Données d'entraînement, telles que TinyASR les déclare : surtout YODAS v3 (ESPnet, CC BY 3.0),
+  https://huggingface.co/datasets/espnet/yodas3, un corpus d'audio YouTube sous licences Creative Commons ; la
+  fiche du jeu de données donne l'attribution par source. Relevé le 28 décembre 2026 : cette adresse mène à la
+  fiche espnet/yodas3.1, qui déclare la licence CC BY 4.0.
+
+Silero VAD
+  Auteur : Silero Team
+  Source : https://github.com/snakers4/silero-vad
+  Licence : MIT
+  Le modèle de détection de parole qu'emploie TinyASR. L'app télécharge le fichier silero_vad.onnx.gz du dépôt
+  de modèles de TinyASR (voir ci-dessus) ; TinyASR l'exécute lui-même, sans ONNX Runtime.
 
 Earshot
   Auteur : Robert Wittams
   Source : https://github.com/rjwittams/earshot, commit 1fae56383b5d5eb9ac553cd78278004aaefd6445
-  Licence : Apache-2.0
-  Repris dans src/engine/ (chargement du modèle, traits acoustiques, décodage, alignement des mots,
-  transcription en direct, appels entre la page et le worker, empreintes vocales : fbank.ts, speaker.ts,
-  et regroupement en locuteurs : speakers.ts) et dans app/assets/
-  (mel_filters.bin, tokenizer.json, ctc_tokenizer.json). Chaque fichier repris porte un en-tête qui
-  indique son origine et, le cas échéant, les modifications apportées. La technique du faux micro
-  des tests (tests/support/app.ts) vient aussi d'Earshot.
-
-Cohere Transcribe 2 Nano
-  Auteur : Cohere (Cohere Labs)
-  Source : https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
-  Licence : Apache-2.0
-  Le modèle n'est pas distribué avec ce logiciel : l'app télécharge sa conversion ONNX quantifiée en
-  4 bits, publiée par Robert Wittams sous licence Apache-2.0,
-  https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4,
-  révision 9cc0018099d977756fb517f2f03c118a7661b661.
+  Licence : Apache-2.0 (LICENSES/Apache-2.0.txt)
+  Repris dans src/engine/ (stockage et téléchargement du modèle, transcription en direct, appels entre la page
+  et le worker, contrat du transcripteur et découpage d'un audio long, empreintes vocales : fbank.ts, speaker.ts,
+  et regroupement en locuteurs : speakers.ts). Chaque fichier repris porte un en-tête qui indique son origine
+  et, le cas échéant, les modifications apportées. La technique du faux micro des tests (tests/support/app.ts)
+  vient aussi d'Earshot.
 
 WeSpeaker (ResNet34, VoxCeleb)
   Auteurs : le projet WeSpeaker, https://github.com/wenet-e2e/wespeaker
@@ -39,7 +56,8 @@ ONNX Runtime Web
   Auteur : Microsoft Corporation
   Source : https://github.com/microsoft/onnxruntime, paquet npm onnxruntime-web 1.31.1
   Licence : MIT
-  La variante WebAssembly seule est copiée dans le site au moment du build.
+  La variante WebAssembly seule est copiée dans le site au moment du build. Elle n'exécute que le modèle
+  WeSpeaker.
 
 Mode de transcription en direct
   Le découpage en énoncés suit celui de cohere-transcribe-ui de Simon Willison,
