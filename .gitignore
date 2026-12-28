@@ -5,8 +5,15 @@ node_modules/
 # Sortie du build : aucun fichier compilé n'est versionné.
 site/
 
-# Miroir local du modèle (fichiers de plus de 100 Mo) : jamais versionné.
+# Miroir local des modèles : jamais versionné, quelle que soit la taille des fichiers.
 models/
+*.tzf
+*.tzf.gz
+*.onnx
+*.onnx.gz
+
+# Chaîne Rust du projet (RUSTUP_HOME, CARGO_HOME) et sortie de compilation du moteur : propres à chaque poste.
+.rust/
 
 # Playwright
 test-results/

@@ -1,0 +1,11 @@
+# Chaîne Rust qui compile TinyASR (vendor/tinyasr/) en WebAssembly. Elle est épinglée à une date : deux builds
+# faits à des mois d'écart utilisent le même compilateur et la même bibliothèque standard.
+# - nightly : le binaire à plusieurs fils recompile la bibliothèque standard avec les atomiques (-Z build-std) ;
+# - rust-src : les sources de cette bibliothèque standard ;
+# - wasm32-unknown-unknown : la cible du navigateur.
+# Installation et commandes : docs/fonctionnement.md, section « Compiler le moteur ».
+[toolchain]
+channel = "nightly-2026-12-15"
+components = ["rust-src"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"
